@@ -61,7 +61,7 @@ export function Home() {
           <p>{tr('cameraDesc')}</p>
           <span className="go">{tr('soon')}</span>
         </Link>
-        <Link to="/handwriting" className="card tool disabled">
+        <Link to="/handwriting" className="card tool">
           <div className="tool-icon">
             <PenLine />
           </div>
@@ -69,7 +69,9 @@ export function Home() {
             {tr('handwriting')} <span className="chip beta">{tr('beta')}</span>
           </h2>
           <p>{tr('handwritingDesc')}</p>
-          <span className="go">{tr('soon')}</span>
+          <span className="go">
+            {tr('open')} <ArrowRight size={16} />
+          </span>
         </Link>
       </div>
 
