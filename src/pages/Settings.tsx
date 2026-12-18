@@ -8,7 +8,7 @@ import { applyTheme, getThemePref, type ThemePref } from '../lib/store';
 
 export function Settings() {
   const tr = useT();
-  const { profile, signOut } = useAccess();
+  const { profile, anonymous, signOut } = useAccess();
   const [theme, setTheme] = useState<ThemePref>(getThemePref);
   const pick = (t: ThemePref) => {
     setTheme(t);
@@ -24,8 +24,9 @@ export function Settings() {
           <div>
             <h2>{tr('account')}</h2>
             <p>
-              {tr('signedInAs')} <b>{profile?.email}</b>
+              {tr('signedInAs')} <b>{anonymous ? profile?.full_name : profile?.email}</b>
             </p>
+            {anonymous && <p>{tr('rememberedHere')}</p>}
           </div>
           <div className="setting-actions">
             {profile?.is_admin && (
@@ -34,10 +35,12 @@ export function Settings() {
                 {tr('admin')}
               </Link>
             )}
-            <button className="btn" onClick={() => void signOut()}>
-              <LogOut size={16} />
-              {tr('signOut')}
-            </button>
+            {!anonymous && (
+              <button className="btn" onClick={() => void signOut()}>
+                <LogOut size={16} />
+                {tr('signOut')}
+              </button>
+            )}
           </div>
         </section>
         <section className="card setting">
