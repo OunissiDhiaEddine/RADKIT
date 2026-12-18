@@ -6,3 +6,5 @@ dev-dist
 .vercel
 # Copied from node_modules by scripts/copy-ocr-assets.mjs
 public/ocr
+.data
+.venv-model

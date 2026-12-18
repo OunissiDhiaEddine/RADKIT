@@ -1,8 +1,8 @@
 import type { InferenceSession } from 'onnxruntime-web';
 import { FINDINGS, opNorm } from './findings';
 
-export const MODEL_URL = '/models/xrv-densenet121-all.v1.onnx';
-export const MODEL_BYTES = 14_464_337;
+export const MODEL_URL = '/models/xrv-densenet121-all.v2.onnx';
+export const MODEL_BYTES = 14_464_333;
 const CACHE = 'radkit-models-v1';
 export const INPUT = 224;
 const GRID = 7;
