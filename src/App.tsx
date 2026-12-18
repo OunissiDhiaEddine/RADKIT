@@ -3,6 +3,7 @@ import { Layout } from './components/Layout';
 import { Beta } from './pages/Beta';
 import { Detail } from './pages/Detail';
 import { Finder } from './pages/Finder';
+import { Handwriting } from './pages/Handwriting';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
 import { PartPage } from './pages/PartPage';
@@ -17,7 +18,7 @@ export function App() {
         <Route path="/incidences/:part" element={<PartPage />} />
         <Route path="/incidences/:part/:id" element={<Detail />} />
         <Route path="/camera" element={<Beta kind="camera" />} />
-        <Route path="/handwriting" element={<Beta kind="handwriting" />} />
+        <Route path="/handwriting" element={<Handwriting />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

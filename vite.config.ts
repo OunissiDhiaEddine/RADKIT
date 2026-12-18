@@ -30,7 +30,16 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        navigateFallback: '/index.html'
+        navigateFallback: '/index.html',
+        // The request reader's OCR engine (≈8 MB) is only fetched when that tool is used, then kept for offline use.
+        globIgnores: ['ocr/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/ocr/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'radkit-ocr', expiration: { maxEntries: 8 } }
+          }
+        ]
       }
     })
   ],
