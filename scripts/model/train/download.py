@@ -73,7 +73,7 @@ def tb_sets():
         d = os.path.join(DATA, name)
         os.makedirs(d, exist_ok=True)
         html = get(base + "index.html").decode("utf-8", "replace")
-        files = sorted(set(re.findall(r'href="(?:\./)?([A-Za-z0-9_]+_[01]\.png)"', html)))
+        files = sorted(set(re.findall(r'href=["\'](?:\./)?([A-Za-z0-9_]+_[01]\.png)["\']', html)))
         if not files:
             sys.exit(f"No PNG found in the {name} listing: the page layout may have changed: {base}")
         print(f"{name}: {len(files)} images")

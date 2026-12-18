@@ -66,10 +66,38 @@ export const C = {
   ),
   analyse: t('Analyser', 'Analyse'),
   downloading: t('Téléchargement du modèle', 'Downloading the model'),
-  analysing: t('Analyse en cours…', 'Analysing…'),
+  analysing: t('Analyse en cours', 'Analysing'),
   loadError: t(
     'Impossible de charger le modèle. Vérifiez la connexion pour le premier téléchargement, puis réessayez.',
     'Could not load the model. Check your connection for the first download, then try again.'
+  ),
+  // modes
+  mode: t('Mode d’analyse', 'Analysis mode'),
+  fast: t('Rapide', 'Fast'),
+  precision: t('Précision', 'Precision'),
+  fastNote: t('1 modèle (DenseNet-121, 224 px). Téléchargement 14,5 Mo.', '1 model (DenseNet-121, 224 px). 14.5 MB download.'),
+  precisionNote: t(
+    '2 modèles (DenseNet-121 + ResNet-50 en 512 px, entraînés sur des bases différentes), 4 vues chacun, scores moyennés. Plus fiable, plus lent. Téléchargement 61,5 Mo la première fois.',
+    '2 models (DenseNet-121 + ResNet-50 at 512 px, trained on different datasets), 4 views each, scores averaged. More reliable, slower. 61.5 MB download the first time.'
+  ),
+  agree: t('modèles d’accord', 'models agree'),
+  // chest X-ray check
+  gateTitle: t('Cette image ne ressemble pas à une radiographie thoracique de face', 'This image does not look like a frontal chest X-ray'),
+  gateText: t(
+    'Le modèle n’a été entraîné que sur des thorax de face. Recadrez sur le cliché, vérifiez qu’il s’agit bien d’un thorax de face, ou reprenez la photo.',
+    'The model was only trained on frontal chest films. Crop to the film, check it is a frontal chest film, or retake the photo.'
+  ),
+  showAnyway: t('Afficher quand même', 'Show anyway'),
+  // TB
+  tbTitle: t('Tuberculose (aspect compatible)', 'Tuberculosis (compatible pattern)'),
+  tbFlag: t('Aspect compatible avec une tuberculose', 'Pattern compatible with tuberculosis'),
+  tbClear: t('Pas d’aspect évocateur de tuberculose', 'No pattern suggestive of tuberculosis'),
+  tbStats: t('Mesuré sur', 'Measured on'),
+  tbSens: t('sensibilité', 'sensitivity'),
+  tbSpec: t('spécificité', 'specificity'),
+  tbCaveat: t(
+    'Réglé pour le dépistage : il signale aussi d’autres maladies pulmonaires d’aspect proche. Seuls les examens bactériologiques confirment une tuberculose.',
+    'Tuned for screening: it also flags other lung diseases that look alike. Only bacteriological tests confirm tuberculosis.'
   ),
   // result
   results: t('Résultat de l’analyse', 'Analysis result'),

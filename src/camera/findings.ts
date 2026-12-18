@@ -1,13 +1,16 @@
 import type { L } from '../content/types';
 
 /**
- * The 18 outputs of TorchXRayVision DenseNet-121 "all", in model order.
+ * The 18 outputs shared by TorchXRayVision DenseNet-121 "all" and ResNet-50 "res512-all", in model order.
  * `th` is the model's published operating point for that output: the score is
  * rescaled so that the operating point becomes 0.5 (same as xrv's op_norm).
  */
 export interface Finding {
   key: string;
+  /** DenseNet-121 (224 px) operating point. */
   th: number;
+  /** ResNet-50 (512 px) operating point; null where that model has no usable output. */
+  thRes: number | null;
   name: L;
   hint: L;
 }
@@ -15,6 +18,7 @@ export interface Finding {
 const f = (key: string, th: number, fr: string, en: string, hfr: string, hen: string): Finding => ({
   key,
   th,
+  thRes: null,
   name: { fr, en },
   hint: { fr: hfr, en: hen }
 });
@@ -75,6 +79,9 @@ export const FINDINGS: Finding[] = [
     'Silhouette cardiomédiastinale élargie (médiastin, aorte, cœur).',
     'Widened cardiomediastinal silhouette (mediastinum, aorta, heart).')
 ];
+
+const RES_TH = [0.5157, 0.50445, 0.53788, 0.50724, 0.50251, 0.50353, 0.50381, 0.51863, 0.50782, 0.50725, 0.50563, 0.51071, 0.50539, 0.50208, null, 0.50806, 0.51385, null];
+FINDINGS.forEach((fd, i) => (fd.thRes = RES_TH[i]));
 
 /** Rescales a raw sigmoid score so that the operating point maps to 0.5 (xrv op_norm). */
 export function opNorm(p: number, th: number) {
