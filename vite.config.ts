@@ -31,7 +31,15 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//]
+        navigateFallbackDenylist: [/^\/models\//, /^\/api\//],
+        // The AI runtime (≈15 MB) is fetched only when the diagnosis camera is used, then kept offline.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.endsWith('.wasm'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'radkit-wasm', expiration: { maxEntries: 4 } }
+          }
+        ]
       }
     })
   ],
