@@ -6,25 +6,43 @@ import {
   Crop as CropIcon,
   ImageUp,
   Info,
+  Layers,
   RefreshCw,
   RotateCw,
   ScanLine,
   ShieldAlert,
   Sparkles,
   TriangleAlert,
-  Undo2
+  Undo2,
+  Zap
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CropBox } from '../camera/CropBox';
 import { FINDINGS, levelOf, TB_RELATED } from '../camera/findings';
 import { canvasFromFile, FULL, NEUTRAL, render, type Adjust, type Crop } from '../camera/image';
 import { LiveCamera } from '../camera/LiveCamera';
-import { analyse, camToCanvas, type Analysis } from '../camera/model';
+import { gateCheck, loadGate, loadTb, tbScore, type TbResult } from '../camera/extras';
+import { agreement, analyse, camToCanvas, type Analysis, type Mode } from '../camera/model';
 import { captureAdvice, measure, overall, toneAdvice, type Advice, type Severity } from '../camera/quality';
 import { C } from '../camera/text';
 import { useT } from '../i18n';
 
 const ACK = 'radkit.camera.ack';
+const MODE = 'radkit.camera.mode';
+
+export interface Outcome {
+  a: Analysis;
+  tb: TbResult | null;
+  gate: { distance: number; ok: boolean } | null;
+}
+
+function readMode(): Mode {
+  try {
+    return localStorage.getItem(MODE) === 'precision' ? 'precision' : 'fast';
+  } catch {
+    return 'fast';
+  }
+}
 
 type Step = 'intro' | 'live' | 'edit' | 'result';
 
@@ -39,7 +57,7 @@ export function Camera() {
   });
   const [step, setStep] = useState<Step>('intro');
   const [src, setSrc] = useState<HTMLCanvasElement | null>(null);
-  const [result, setResult] = useState<Analysis | null>(null);
+  const [result, setResult] = useState<Outcome | null>(null);
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -90,7 +108,7 @@ export function Camera() {
           }}
         />
       ) : step === 'result' && result ? (
-        <Results r={result} onBack={() => setStep('edit')} onNew={() => setStep('intro')} />
+        <Results o={result} onBack={() => setStep('edit')} onNew={() => setStep('intro')} />
       ) : (
         <Intro onLive={startLive} onImport={() => file.current?.click()} />
       )}
@@ -173,7 +191,7 @@ function Editor({
   src: HTMLCanvasElement;
   onRetake: () => void;
   onImport: () => void;
-  onResult: (r: Analysis) => void;
+  onResult: (r: Outcome) => void;
 }) {
   const tr = useT();
   const [turns, setTurns] = useState(0);
@@ -181,7 +199,16 @@ function Editor({
   const [cropping, setCropping] = useState(false);
   const [adj, setAdj] = useState<Adjust>(NEUTRAL);
   const [region, setRegion] = useState<'chest' | 'other'>('chest');
-  const [busy, setBusy] = useState<null | { p: number }>(null);
+  const [mode, setModeState] = useState<Mode>(readMode);
+  const setMode = (m: Mode) => {
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE, m);
+    } catch {
+      /* ignore */
+    }
+  };
+  const [busy, setBusy] = useState<null | { p: number; step?: [number, number] }>(null);
   const [error, setError] = useState(false);
   const view = useRef<HTMLCanvasElement>(null);
 
@@ -236,8 +263,8 @@ function Editor({
     setBusy({ p: 0 });
     try {
       const final = render(src, turns, cropRect, adj);
-      const r = await analyse(final, (p) => setBusy({ p }));
-      onResult(r);
+      const [a, tb, gate] = await Promise.all([analyse(final, mode, (p) => setBusy({ p }), (i, n) => setBusy({ p: 1, step: [i, n] })), loadTb(), loadGate()]);
+      onResult({ a, tb: tb ? tbScore(tb, a) : null, gate: gate ? gateCheck(gate, a) : null });
     } catch (e) {
       console.error(e);
       setError(true);
@@ -334,6 +361,23 @@ function Editor({
               {tr(C.other)}
             </button>
           </div>
+          {region === 'chest' && (
+            <>
+              <h3 className="sub">{tr(C.mode)}</h3>
+              <div className="seg wide" role="group" aria-label={tr(C.mode)}>
+                <button aria-pressed={mode === 'fast'} onClick={() => setMode('fast')}>
+                  <Zap /> {tr(C.fast)}
+                </button>
+                <button aria-pressed={mode === 'precision'} onClick={() => setMode('precision')}>
+                  <Layers /> {tr(C.precision)}
+                </button>
+              </div>
+              <p className="note">
+                <Info />
+                {tr(mode === 'fast' ? C.fastNote : C.precisionNote)}
+              </p>
+            </>
+          )}
           {region === 'other' && (
             <p className="note">
               <Info />
@@ -345,7 +389,7 @@ function Editor({
             {busy
               ? busy.p < 1
                 ? `${tr(C.downloading)} ${Math.round(busy.p * 100)} %`
-                : tr(C.analysing)
+                : `${tr(C.analysing)}${busy.step && busy.step[1] > 1 ? ` ${busy.step[0]}/${busy.step[1]}` : ''}`
               : tr(C.analyse)}
           </button>
           {busy && busy.p < 1 && (
@@ -396,16 +440,30 @@ function Slider({
   );
 }
 
-function Results({ r, onBack, onNew }: { r: Analysis; onBack: () => void; onNew: () => void }) {
+function Results({ o, onBack, onNew }: { o: Outcome; onBack: () => void; onNew: () => void }) {
   const tr = useT();
+  const r = o.a;
+  const precision = r.mode === 'precision';
+  // In precision mode a finding is only "High" when every model that reads it agrees.
+  const level = (i: number) => {
+    const lv = levelOf(r.scores[i]);
+    if (precision && lv === 'high') {
+      const ag = agreement(r, i);
+      if (ag.yes < ag.of) return 'borderline';
+    }
+    return lv;
+  };
   const order = useMemo(() => FINDINGS.map((_, i) => i).sort((a, b) => r.scores[b] - r.scores[a]), [r]);
   const flagged = order.filter((i) => r.scores[i] >= 0.5);
-  const high = flagged.filter((i) => levelOf(r.scores[i]) === 'high');
+  const high = flagged.filter((i) => level(i) === 'high');
   const [sel, setSel] = useState(order[0]);
   const [all, setAll] = useState(flagged.length === 0);
   const [showMap, setShowMap] = useState(true);
+  const [force, setForce] = useState(false);
   const base = useRef<HTMLCanvasElement>(null);
   const heat = useRef<HTMLCanvasElement>(null);
+  const side = r.input.width;
+  const blocked = o.gate && !o.gate.ok && !force;
 
   useEffect(() => {
     const c = base.current;
@@ -416,88 +474,164 @@ function Results({ r, onBack, onNew }: { r: Analysis; onBack: () => void; onNew:
     if (!c) return;
     const g = c.getContext('2d')!;
     g.clearRect(0, 0, c.width, c.height);
-    if (showMap) g.drawImage(camToCanvas(r.cams, sel), 0, 0);
-  }, [r, sel, showMap]);
+    if (showMap && !blocked) g.drawImage(camToCanvas(r, sel, side), 0, 0);
+  }, [r, sel, showMap, side, blocked]);
 
   const list = all ? order : flagged.length ? flagged : order.slice(0, 5);
-  const tbHint = high.some((i) => TB_RELATED.has(FINDINGS[i].key));
+  const tbHint = !o.tb && high.some((i) => TB_RELATED.has(FINDINGS[i].key));
+  const pct = (v: number) => `${Math.round(v * 100)} %`;
 
   return (
     <div className="results">
       <div className="card result-view">
         <div className="sec-head">
           <h2>{tr(C.seen)}</h2>
-          <label className="switch">
-            <input type="checkbox" checked={showMap} onChange={(e) => setShowMap(e.target.checked)} />
-            <span>{tr(C.heatmap)}</span>
-          </label>
+          {!blocked && (
+            <label className="switch">
+              <input type="checkbox" checked={showMap} onChange={(e) => setShowMap(e.target.checked)} />
+              <span>{tr(C.heatmap)}</span>
+            </label>
+          )}
         </div>
         <div className="xray">
-          <canvas ref={base} width={224} height={224} />
-          <canvas ref={heat} width={224} height={224} className="heat" />
+          <canvas ref={base} width={side} height={side} />
+          <canvas ref={heat} width={side} height={side} className="heat" />
         </div>
-        {showMap && (
+        {showMap && !blocked && (
           <p className="muted small">
             {tr(C.heatmapFor)} <b>{tr(FINDINGS[sel].name)}</b>
           </p>
         )}
         <p className="muted small">
-          {tr(C.timing)} {(r.ms / 1000).toFixed(1)} s
+          {tr(precision ? C.precision : C.fast)} · {tr(C.timing)} {(r.ms / 1000).toFixed(1)} s
         </p>
       </div>
 
       <div className="result-side">
-        <section className="card sec">
-          <div className="sec-head">
-            <h2>{tr(C.results)}</h2>
-            <span className="chip beta">{tr('beta')}</span>
-          </div>
-          <p className={`verdict ${high.length ? 'flag' : flagged.length ? 'border' : 'clear'}`}>
-            {flagged.length ? <TriangleAlert /> : <CircleCheck />}
-            {flagged.length
-              ? `${high.length} ${tr(high.length > 1 ? C.highMany : C.highOne)} · ${flagged.length - high.length} ${tr(flagged.length - high.length > 1 ? C.bMany : C.bOne)}`
-              : tr(C.noneFlagged)}
-          </p>
-          <ul className="findings">
-            {list.map((i) => {
-              const s = r.scores[i];
-              const lv = levelOf(s);
-              return (
-                <li key={FINDINGS[i].key}>
-                  <button className={`finding ${lv}${i === sel ? ' sel' : ''}`} onClick={() => setSel(i)} aria-pressed={i === sel}>
-                    <span className="f-top">
-                      <b>{tr(FINDINGS[i].name)}</b>
-                      <span className={`lvl ${lv}`}>{tr(lv === 'high' ? C.high : lv === 'borderline' ? C.borderline : C.low)}</span>
-                      <span className="pct">{Math.round(s * 100)} %</span>
-                    </span>
-                    <span className="bar">
-                      <span style={{ width: `${s * 100}%` }} />
-                      <i />
-                    </span>
-                    {i === sel && <span className="f-hint">{tr(FINDINGS[i].hint)}</span>}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <button className="btn small ghost" onClick={() => setAll(!all)}>
-            {tr(all ? C.showLess : C.showAll)}
-          </button>
-          <p className="note">
-            <Info />
-            {tr(C.scoreNote)}
-          </p>
-          {tbHint && (
-            <p className="note">
-              <Info />
-              {tr(C.tbNote)}
+        {blocked ? (
+          <section className="card sec cam-gate">
+            <h2>
+              <TriangleAlert /> {tr(C.gateTitle)}
+            </h2>
+            <p>{tr(C.gateText)}</p>
+            <div className="row-btns">
+              <button className="btn primary" onClick={onBack}>
+                <ArrowLeft /> {tr(C.backEdit)}
+              </button>
+              <button className="btn" onClick={() => setForce(true)}>
+                {tr(C.showAnyway)}
+              </button>
+            </div>
+          </section>
+        ) : (
+          <>
+            {o.gate && !o.gate.ok && (
+              <p className="note warn">
+                <TriangleAlert />
+                {tr(C.gateTitle)}
+              </p>
+            )}
+            <section className="card sec">
+              <div className="sec-head">
+                <h2>{tr(C.results)}</h2>
+                <span className="chip beta">{tr('beta')}</span>
+              </div>
+              <p className={`verdict ${high.length ? 'flag' : flagged.length ? 'border' : 'clear'}`}>
+                {flagged.length ? <TriangleAlert /> : <CircleCheck />}
+                {flagged.length
+                  ? [
+                      high.length && `${high.length} ${tr(high.length > 1 ? C.highMany : C.highOne)}`,
+                      flagged.length - high.length && `${flagged.length - high.length} ${tr(flagged.length - high.length > 1 ? C.bMany : C.bOne)}`
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : tr(C.noneFlagged)}
+              </p>
+              <ul className="findings">
+                {list.map((i) => {
+                  const s = r.scores[i];
+                  const lv = level(i);
+                  const ag = agreement(r, i);
+                  return (
+                    <li key={FINDINGS[i].key}>
+                      <button className={`finding ${lv}${i === sel ? ' sel' : ''}`} onClick={() => setSel(i)} aria-pressed={i === sel}>
+                        <span className="f-top">
+                          <b>{tr(FINDINGS[i].name)}</b>
+                          {precision && ag.of > 1 && (
+                            <span className="agree" title={tr(C.agree)}>
+                              {ag.yes}/{ag.of}
+                            </span>
+                          )}
+                          <span className={`lvl ${lv}`}>{tr(lv === 'high' ? C.high : lv === 'borderline' ? C.borderline : C.low)}</span>
+                          <span className="pct">{pct(s)}</span>
+                        </span>
+                        <span className="bar">
+                          <span style={{ width: `${s * 100}%` }} />
+                          <i />
+                        </span>
+                        {i === sel && (
+                          <span className="f-hint">
+                            {tr(FINDINGS[i].hint)}
+                            {precision && ag.of > 1 && (
+                              <>
+                                {' '}
+                                ({ag.yes}/{ag.of} {tr(C.agree)})
+                              </>
+                            )}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <button className="btn small ghost" onClick={() => setAll(!all)}>
+                {tr(all ? C.showLess : C.showAll)}
+              </button>
+              <p className="note">
+                <Info />
+                {tr(C.scoreNote)}
+              </p>
+              {tbHint && (
+                <p className="note">
+                  <Info />
+                  {tr(C.tbNote)}
+                </p>
+              )}
+            </section>
+            {o.tb && (
+              <section className="card sec">
+                <div className="sec-head">
+                  <h2>{tr(C.tbTitle)}</h2>
+                  <span className="chip beta">{tr('beta')}</span>
+                </div>
+                <div className={`finding ${o.tb.flagged ? 'high' : 'low'} static`}>
+                  <span className="f-top">
+                    <b>{tr(o.tb.flagged ? C.tbFlag : C.tbClear)}</b>
+                    <span className="pct">{pct(o.tb.score)}</span>
+                  </span>
+                  <span className="bar">
+                    <span style={{ width: `${o.tb.score * 100}%` }} />
+                    <i style={{ left: `${o.tb.threshold * 100}%` }} />
+                  </span>
+                </div>
+                <p className="note">
+                  <Info />
+                  {tr(C.tbStats)} Shenzhen + Montgomery : {tr(C.tbSens)} {pct(o.tb.stats.sens)}, {tr(C.tbSpec)} {pct(o.tb.stats.spec)}, AUC{' '}
+                  {o.tb.stats.auc.toFixed(2)}.
+                </p>
+                <p className="note">
+                  <ShieldAlert />
+                  {tr(C.tbCaveat)}
+                </p>
+              </section>
+            )}
+            <p className="note warn">
+              <ShieldAlert />
+              {tr(C.warnText)}
             </p>
-          )}
-          <p className="note warn">
-            <ShieldAlert />
-            {tr(C.warnText)}
-          </p>
-        </section>
+          </>
+        )}
         <div className="row-btns">
           <button className="btn" onClick={onBack}>
             <ArrowLeft /> {tr(C.backEdit)}
