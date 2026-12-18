@@ -1062,7 +1062,12 @@ main {
   gap: 10px;
   font-size: 14px;
   box-shadow: var(--shadow-lg);
+  width: max-content;
   max-width: calc(100vw - 24px);
+}
+.toast span {
+  flex: 1;
+  min-width: 0;
 }
 .toast button {
   border: 0;

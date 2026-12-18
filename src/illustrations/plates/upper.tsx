@@ -205,7 +205,7 @@ export function ShoulderYSection() {
     <SectionView title={l('Vue du dessus', 'Top view')} rx={56} ry={24} deg={52} label="45–60°" pivot="right" ends={[l('Épaule examinée', 'Affected side'), '']}>
       <circle cx={160} cy={cy} r={12} className="fig-xsec" />
       <circle cx={nose[0]} cy={nose[1]} r={3.5} className="fig-xsec" />
-      <Tag at={[64, 120]} text={l('Face au détecteur', 'Facing the detector')} tone="accent" />
+      <Tag at={[244, 64]} text={l('Face au détecteur', 'Facing the detector')} tone="accent" />
     </SectionView>
   );
 }
