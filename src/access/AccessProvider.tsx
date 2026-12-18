@@ -19,21 +19,10 @@ export interface Profile {
   last_seen_at: string | null;
 }
 
-export interface SignUpInput {
-  email: string;
-  password: string;
-  full_name: string;
-  profession: string;
-  establishment: string;
-  message: string;
-  lang: string;
-}
-
 type Phase =
   | 'unconfigured' // backend env vars missing: locked
   | 'loading'
   | 'signed-out'
-  | 'recovery' // arrived from a password reset email
   | 'ready'; // signed in, profile known (or cached)
 
 interface AccessCtx {
@@ -42,12 +31,14 @@ interface AccessCtx {
   profile: Profile | null;
   /** True when the profile shown comes from the offline cache. */
   stale: boolean;
+  /** True for a co-worker identified by name only (anonymous account kept on this device). */
+  anonymous: boolean;
   refresh: () => Promise<void>;
+  /** Creates a name-only access request; the session stays on this device. */
+  requestAccess: (fullName: string, lang: string) => Promise<void>;
+  /** Administrator sign-in (email and password), from the hidden /admin address. */
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (input: SignUpInput) => Promise<{ needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
-  sendReset: (email: string) => Promise<void>;
-  updatePassword: (password: string) => Promise<void>;
 }
 
 const Ctx = createContext<AccessCtx | null>(null);
@@ -76,7 +67,6 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [stale, setStale] = useState(false);
-  const recovering = useRef(false);
   const touched = useRef<string | null>(null);
 
   const loadProfile = useCallback(async (s: Session | null) => {
@@ -84,7 +74,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     if (!s) {
       setProfile(null);
       writeCache(null);
-      setPhase(recovering.current ? 'recovery' : 'signed-out');
+      setPhase('signed-out');
       return;
     }
     // Show the last known status right away (instant start, works offline), then confirm it with the server.
@@ -92,7 +82,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     if (cachedFirst) {
       setProfile(cachedFirst);
       setStale(true);
-      setPhase(recovering.current ? 'recovery' : 'ready');
+      setPhase('ready');
       if (!navigator.onLine) return;
     }
     const { data, error } = await supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle();
@@ -110,13 +100,12 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         void supabase.rpc('touch_last_seen');
       }
     }
-    setPhase(recovering.current ? 'recovery' : 'ready');
+    setPhase('ready');
   }, []);
 
   useEffect(() => {
     if (!supabase) return;
-    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
-      if (event === 'PASSWORD_RECOVERY') recovering.current = true;
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
       // Supabase advises against awaiting other Supabase calls inside this callback.
       setTimeout(() => void loadProfile(s), 0);
@@ -149,36 +138,22 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       session,
       profile,
       stale,
+      anonymous: !!session?.user.is_anonymous,
       refresh: () => loadProfile(session),
       async signIn(email, password) {
         const { error } = await need().auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
       },
-      async signUp(input) {
-        const { email, password, ...meta } = input;
-        const { data, error } = await need().auth.signUp({
-          email: email.trim(),
-          password,
-          options: { data: meta, emailRedirectTo: location.origin }
+      async requestAccess(fullName, lang) {
+        const { error } = await need().auth.signInAnonymously({
+          options: { data: { full_name: fullName.trim(), lang } }
         });
         if (error) throw error;
-        return { needsConfirmation: !data.session };
       },
       async signOut() {
-        recovering.current = false;
         touched.current = null;
         await need().auth.signOut({ scope: 'local' });
         writeCache(null);
-      },
-      async sendReset(email) {
-        const { error } = await need().auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin });
-        if (error) throw error;
-      },
-      async updatePassword(password) {
-        const { error } = await need().auth.updateUser({ password });
-        if (error) throw error;
-        recovering.current = false;
-        await loadProfile(session);
       }
     };
   }, [phase, session, profile, stale, loadProfile]);

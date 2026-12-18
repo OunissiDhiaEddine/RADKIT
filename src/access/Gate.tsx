@@ -1,10 +1,11 @@
-import { CircleSlash, Clock, LogOut, RefreshCw, ShieldAlert, WifiOff } from 'lucide-react';
+import { CircleSlash, Clock, LogOut, RefreshCw, RotateCcw, ShieldAlert, WifiOff } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { LangSwitch, ThemeButton } from '../components/Layout';
 import { Logo } from '../components/Logo';
 import { useT, type UiKey } from '../i18n';
 import { useAccess } from './AccessProvider';
-import { AuthForms, NewPasswordForm } from './AuthForms';
+import { AdminSignIn, AuthForms } from './AuthForms';
 
 /** Minimal shell for the screens shown before access is granted. */
 export function GateShell({ children }: { children: ReactNode }) {
@@ -37,25 +38,29 @@ function StatusCard({
   title,
   text,
   tone,
-  showRetry
+  showRetry,
+  allowNewRequest
 }: {
   icon: ReactNode;
   title: UiKey;
   text: UiKey;
   tone: 'wait' | 'stop' | 'neutral';
   showRetry?: boolean;
+  /** Lets a declined co-worker send a fresh request. */
+  allowNewRequest?: boolean;
 }) {
   const tr = useT();
-  const { profile, session, refresh, signOut, stale } = useAccess();
+  const { profile, session, anonymous, refresh, signOut, stale } = useAccess();
   const [busy, setBusy] = useState(false);
+  const who = anonymous ? profile?.full_name : profile?.email || session?.user.email;
   return (
     <section className={`card gate-card status ${tone}`} aria-live="polite">
       <div className="status-icon">{icon}</div>
       <h1>{tr(title)}</h1>
       <p className="muted">{tr(text)}</p>
-      {(profile?.email || session?.user.email) && (
+      {who && (
         <p className="gate-who">
-          {tr('signedInAs')} <b>{profile?.email || session?.user.email}</b>
+          {tr(anonymous ? 'requestedAs' : 'signedInAs')} <b>{who}</b>
         </p>
       )}
       {stale && profile && <p className="gate-note">{tr('offlineCached')}</p>}
@@ -74,10 +79,19 @@ function StatusCard({
             {tr('checkAgain')}
           </button>
         )}
-        <button className="btn" onClick={() => void signOut()}>
-          <LogOut size={16} />
-          {tr('signOut')}
-        </button>
+        {anonymous ? (
+          allowNewRequest && (
+            <button className="btn" onClick={() => void signOut()}>
+              <RotateCcw size={16} />
+              {tr('newRequest')}
+            </button>
+          )
+        ) : (
+          <button className="btn" onClick={() => void signOut()}>
+            <LogOut size={16} />
+            {tr('signOut')}
+          </button>
+        )}
       </div>
     </section>
   );
@@ -87,6 +101,7 @@ function StatusCard({
 export function Gate({ children }: { children: ReactNode }) {
   const tr = useT();
   const { phase, profile } = useAccess();
+  const { pathname } = useLocation();
 
   if (phase === 'loading')
     return (
@@ -108,17 +123,19 @@ export function Gate({ children }: { children: ReactNode }) {
       </GateShell>
     );
 
+  // The administrator signs in from the /admin address, which nothing in the app links to.
+  const isAdmin = profile?.is_admin && profile.status === 'approved';
+  if (pathname.startsWith('/admin') && !isAdmin)
+    return (
+      <GateShell>
+        <AdminSignIn />
+      </GateShell>
+    );
+
   if (phase === 'signed-out')
     return (
       <GateShell>
         <AuthForms />
-      </GateShell>
-    );
-
-  if (phase === 'recovery')
-    return (
-      <GateShell>
-        <NewPasswordForm />
       </GateShell>
     );
 
@@ -131,7 +148,7 @@ export function Gate({ children }: { children: ReactNode }) {
       ) : profile.status === 'pending' ? (
         <StatusCard icon={<Clock />} title="pendingTitle" text="pendingText" tone="wait" showRetry />
       ) : profile.status === 'rejected' ? (
-        <StatusCard icon={<CircleSlash />} title="rejectedTitle" text="rejectedText" tone="stop" />
+        <StatusCard icon={<CircleSlash />} title="rejectedTitle" text="rejectedText" tone="stop" allowNewRequest />
       ) : (
         <StatusCard icon={<ShieldAlert />} title="revokedTitle" text="revokedText" tone="stop" showRetry />
       )}

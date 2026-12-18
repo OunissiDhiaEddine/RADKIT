@@ -1,8 +1,10 @@
 # Access control: setup and administration
 
-RADKIT is invite-only. Visitors see a **Request access** screen; the app opens only once an administrator approves the request from the **Admin** dashboard (`/admin`, shield icon in the top bar).
+RADKIT is for a small team. A co-worker opens the app, types their **name** and taps **Request access**: no email, no password. The administrator approves the request from the **Admin** dashboard, and from then on RADKIT opens on that device without asking again.
 
-Accounts, requests and statuses are stored in **Supabase** (free plan: 50,000 monthly active users, 500 MB database). Nothing else changes in hosting: the app is still a static site on Vercel.
+The administrator signs in with an email and password at **`/admin`**. Nothing in the app links to that address: type it in the browser (for example `https://radkit.vercel.app/admin`). Once signed in, the shield icon in the top bar leads back to the dashboard.
+
+Requests and statuses are stored in **Supabase** (free plan). The app itself is a static site on Vercel.
 
 ## How it works
 
@@ -13,7 +15,8 @@ Accounts, requests and statuses are stored in **Supabase** (free plan: 50,000 mo
 | `rejected` | "Request declined" | Approve, Delete |
 | `revoked` | "Access suspended" | Restore, Delete |
 
-- A request stores the name, email, profession, hospital or school, and an optional message. The status always starts as `pending`: the sign-up form cannot set it.
+- A request stores the name typed by the co-worker. Behind it is a Supabase *anonymous* account whose session is kept on the device, so access is remembered there. The status always starts as `pending`: the request form cannot set it.
+- If a co-worker clears the browser data or changes device, they simply request access again and the administrator approves the new request (the old one can be deleted).
 - Users can only read their own row. Only approved administrators can read every row and change statuses, and only through the database functions in [`supabase/schema.sql`](../supabase/schema.sql). An administrator cannot revoke or delete themselves, and an approved account must be revoked before it can be deleted.
 - The status is re-checked every time the app is opened or comes back to the foreground. The last known status is kept on the device so approved users can still open RADKIT offline (a revocation applies the next time the device is online).
 - The incidence content is part of the app bundle. The gate stops people from using RADKIT, but it is not encryption of the content itself.
@@ -30,19 +33,14 @@ Accounts, requests and statuses are stored in **Supabase** (free plan: 50,000 mo
 1. In the project, open **SQL Editor → New query**.
 2. Paste the whole content of [`supabase/schema.sql`](../supabase/schema.sql) and click **Run**. It should end with *Success. No rows returned*.
 
-### 3. Configure sign-ups
+### 3. Configure sign-in
 
-In **Authentication → Sign In / Providers → Email**:
+In **Authentication → Sign In / Providers**:
 
-- Keep **Enable Email provider** on.
-- Turn **Confirm email** **off**. Supabase's built-in mailer only delivers to members of your Supabase team unless you add your own SMTP server, so confirmation emails would never reach new users. Your manual approval is the real check.
+- Turn on **Allow anonymous sign-ins** (this is how co-workers request access with a name only).
+- Keep the **Email** provider on (used only by the administrator's account).
 
-In **Authentication → URL Configuration**:
-
-- **Site URL**: your Vercel address, e.g. `https://radkit.vercel.app`.
-- **Redirect URLs**: add `https://radkit.vercel.app/**` and `http://localhost:5173/**`.
-
-Optional, for "Forgot password?" emails to reach users: **Authentication → Emails → SMTP Settings** with a free SMTP provider (for example Resend, 3,000 emails per month free). Without it, a user who forgets their password can be deleted and request access again.
+In **Authentication → Users**, click **Add user → Create new user**, enter the administrator's email and a strong password, and tick **Auto Confirm User**. No email is ever sent, so no SMTP setup is needed.
 
 ### 4. Connect the app
 
@@ -59,16 +57,13 @@ Redeploy. For local development, copy `.env.example` to `.env.local` with the sa
 
 ### 5. Make yourself administrator
 
-1. Open the deployed app and **request access** with your own email.
-2. In Supabase **SQL Editor**, run:
+In Supabase **SQL Editor**, run:
 
-   ```sql
-   select public.make_admin('your@email.com');
-   ```
+```sql
+select public.make_admin('your@email.com');
+```
 
-3. Back in the app, click **Check again**. You are in, with the shield icon leading to the dashboard.
-
-`make_admin` can only be run from the SQL Editor; it cannot be called from the app.
+Then open `/admin` in the app and sign in with that email and password. `make_admin` can only be run from the SQL Editor; it cannot be called from the app.
 
 ## Keeping the free project awake
 
