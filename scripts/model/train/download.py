@@ -4,11 +4,13 @@
 - NIH ChestX-ray14, first archive (CC0, NIH Clinical Center): 14 findings, used for evaluation only.
 Originals are shrunk to 1024 px 8-bit PNG to save disk. Re-running skips what is already there.
 """
-import io
+import http.client
 import os
 import re
+import ssl
 import sys
 import tarfile
+import urllib.parse
 import urllib.request
 
 from common import DATA, load_grey
@@ -23,7 +25,37 @@ NIH_LABELS = "https://nihcc.app.box.com/index.php?rm=box_download_shared_file&va
 UA = {"User-Agent": "radkit-dataset-fetch/1.0"}
 
 
+# data.lhncbc.nlm.nih.gov currently presents NLM's "*.nlm.nih.gov" certificate, which does not cover that
+# deeper host name. With NLM_CERT_WORKAROUND=1, and for that host only, the certificate chain is still fully
+# verified and the certificate must be NLM's own (*.nlm.nih.gov); only the name match is relaxed.
+NLM_HOST = "data.lhncbc.nlm.nih.gov"
+NLM_CERT_NAME = "*.nlm.nih.gov"
+
+
+def get_nlm(url):
+    u = urllib.parse.urlsplit(url)
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_REQUIRED
+    conn = http.client.HTTPSConnection(u.hostname, 443, context=ctx, timeout=300)
+    conn.connect()
+    cert = conn.sock.getpeercert()
+    names = [v for k, v in cert.get("subjectAltName", ()) if k == "DNS"]
+    if NLM_CERT_NAME not in names:
+        conn.close()
+        sys.exit(f"Refusing {u.hostname}: its certificate is for {names}, not {NLM_CERT_NAME}")
+    conn.request("GET", u.path + (f"?{u.query}" if u.query else ""), headers=UA)
+    r = conn.getresponse()
+    if r.status != 200:
+        sys.exit(f"{url}: HTTP {r.status}")
+    data = r.read()
+    conn.close()
+    return data
+
+
 def get(url):
+    if os.environ.get("NLM_CERT_WORKAROUND") == "1" and urllib.parse.urlsplit(url).hostname == NLM_HOST:
+        return get_nlm(url)
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=300) as r:
         return r.read()
 
