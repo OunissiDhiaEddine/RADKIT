@@ -8,10 +8,20 @@ import type { LoggerMessage, Worker } from 'tesseract.js';
 export type OcrStage = 'engine' | 'reading';
 export type OcrProgress = (stage: OcrStage, progress: number) => void;
 
+export interface OcrLine {
+  text: string;
+  /** Tesseract's confidence for the line, 0–100. */
+  conf: number;
+  /** Position in the image that was read, in pixels. */
+  bbox: { x0: number; y0: number; x1: number; y1: number };
+}
+
 export interface OcrResult {
   text: string;
   /** Tesseract's mean word confidence, 0–100. */
   confidence: number;
+  /** The lines found, with their boxes. Empty when the page was turned to read it (boxes would not match). */
+  lines: OcrLine[];
 }
 
 let worker: Promise<Worker> | null = null;
@@ -58,8 +68,12 @@ export async function recognize(image: HTMLCanvasElement, progress?: OcrProgress
     const w = await getWorker();
     progress?.('reading', 0);
     await w.setParameters({ tessedit_pageseg_mode: String(mode) as never });
-    const { data } = await w.recognize(image, { rotateAuto: mode === 3 });
-    return { text: data.text.replace(/\n{2,}/g, '\n').trim(), confidence: data.confidence };
+    const { data } = await w.recognize(image, { rotateAuto: mode === 3 }, { text: true, blocks: true });
+    const turned = Math.abs(data.rotateRadians ?? 0) > 0.002;
+    const lines: OcrLine[] = turned
+      ? []
+      : (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.map((l) => ({ text: l.text.trim(), conf: l.confidence, bbox: l.bbox }))));
+    return { text: data.text.replace(/\n{2,}/g, '\n').trim(), confidence: data.confidence, lines };
   } finally {
     onProgress = null;
   }

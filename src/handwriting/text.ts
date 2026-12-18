@@ -29,7 +29,10 @@ export const H = {
   readAgain: t('Relire la sélection', 'Read the selection'),
   remove: t('Retirer la photo', 'Remove photo'),
   loadingEngine: t('Préparation du moteur de lecture…', 'Preparing the reading engine…'),
-  firstTime: t('Environ 8 Mo la première fois, ensuite disponible hors connexion.', 'About 8 MB the first time, then available offline.'),
+  firstTime: t(
+    'Environ 70 Mo la première fois (modèle de lecture de l’écriture manuscrite), ensuite disponible hors connexion.',
+    'About 70 MB the first time (handwriting model), then available offline.'
+  ),
   reading: t('Lecture de l’écriture…', 'Reading the handwriting…'),
   ocrFailed: t(
     'La lecture a échoué. Vérifiez la connexion pour le premier chargement, ou tapez la demande ci-dessous.',

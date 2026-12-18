@@ -3,13 +3,17 @@
 // A "*" marks an incidence proposed as the usual series (region named without views).
 import { build } from 'vite';
 
-const res = await build({
-  logLevel: 'silent',
-  configFile: false,
-  build: { ssr: true, write: false, lib: { entry: 'src/handwriting/match.ts', formats: ['es'] }, rollupOptions: { external: [] } }
-});
-const code = res.output ? res.output[0].code : res[0].output[0].code;
-const { readRequest } = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+async function load(entry) {
+  const res = await build({
+    logLevel: 'silent',
+    configFile: false,
+    build: { ssr: true, write: false, lib: { entry, formats: ['es'] }, rollupOptions: { external: [] } }
+  });
+  const code = res.output ? res.output[0].code : res[0].output[0].code;
+  return import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
+}
+const { readRequest } = await load('src/handwriting/match.ts');
+const { clusterLines, pick } = await load('src/handwriting/lines.ts');
 
 const cases = [
   // Plain requests, French
@@ -109,5 +113,43 @@ for (const [text, expected, side] of cases) {
     console.error(`✗ ${JSON.stringify(text)}\n    expected ${want || '(nothing)'}${side ? ' [' + side + ']' : ''}\n    got      ${got || '(nothing)'} [${gotSide ?? '-'}]`);
   }
 }
-console.log(`${cases.length} request(s) checked, ${errors} problem(s).`);
+// How lines from the three Tesseract layouts are merged, and how a line's reading is chosen
+// between Tesseract and the handwriting model.
+const box = (x0, y0, x1, y1) => ({ x0, y0, x1, y1 });
+const lineChecks = [
+  [
+    'a line split into words by the sparse layout is one line',
+    () => {
+      const c = clusterLines(
+        [
+          [{ text: 'Examen demandé :', conf: 95, bbox: box(80, 100, 400, 130) }, { text: 'Genou D F+P', conf: 50, bbox: box(100, 200, 500, 240) }],
+          [{ text: 'Genou', conf: 40, bbox: box(100, 200, 220, 240) }, { text: 'D F+P', conf: 45, bbox: box(240, 202, 500, 241) }]
+        ],
+        1000,
+        1400
+      );
+      return c.length === 2 && c[0].tess[0].text === 'Examen demandé :' && c[1].tess.length === 2 && c[1].tess[1].text === 'Genou D F+P';
+    }
+  ],
+  [
+    'specks and page-sized boxes are ignored',
+    () => clusterLines([[{ text: '.', conf: 10, bbox: box(5, 5, 9, 9) }, { text: 'x', conf: 10, bbox: box(0, 0, 1000, 900) }]], 1000, 1400).length === 0
+  ],
+  [
+    'the reading that parses into an exam wins over a more confident garble',
+    () => pick([{ text: 'Gcnoa D FtP', conf: 0.95 }, { text: 'Genou D F+P', conf: 0.55 }]).text === 'Genou D F+P'
+  ],
+  [
+    'when neither parses, the more confident reading wins',
+    () => pick([{ text: 'Dr Martin', conf: 0.9 }, { text: 'Dr Mantn', conf: 0.4 }]).text === 'Dr Martin'
+  ],
+  ['an empty reading never wins', () => pick([{ text: ' ', conf: 1 }, { text: 'Coude G F+P', conf: 0.3 }]).text === 'Coude G F+P']
+];
+for (const [name, ok] of lineChecks) {
+  if (!ok()) {
+    errors++;
+    console.error(`✗ lines: ${name}`);
+  }
+}
+console.log(`${cases.length} request(s) and ${lineChecks.length} line check(s), ${errors} problem(s).`);
 process.exit(errors ? 1 : 0);
