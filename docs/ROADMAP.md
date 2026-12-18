@@ -1,0 +1,25 @@
+# RADKIT roadmap
+
+## Phase 1: PWA + incidence finder (done)
+
+- Installable, offline PWA, FR/EN, light/dark, static hosting on Vercel.
+- 40 projections with code-drawn plates and full bilingual content.
+- Next content candidates: thoracic spine, sacrum/coccyx, ribs, sternum, hand lateral and fingers, thumb, humerus, femur, tibia/fibula, AC joints (Zanca), shoulder Garth/Bernageau, hip cross-table (Arcelin), knee notch view, cervical obliques and flexion/extension, lumbar obliques, facial bones, nasal bones, mandible, paediatric notes.
+
+## Phase 2 (beta): diagnosis camera
+
+Goal: photograph a radiograph (screen or film) and get (1) acquisition/display guidance and (2) an AI reading, entirely on the device.
+
+1. **Capture and correction** (no AI needed): camera capture, perspective correction (find the film/screen edges), glare and moiré detection, then window/level, contrast, CLAHE and sharpening with WebGL/Canvas. A histogram-based "quality coach" suggests more or less contrast or brightness.
+2. **On-device inference**: ONNX Runtime Web (WebGPU with WASM fallback). Model downloaded once and cached by the service worker; nothing is uploaded.
+3. **Models**: start from an open pretrained chest X-ray classifier (e.g. TorchXRayVision DenseNet-121, trained on NIH ChestX-ray14, PadChest, CheXpert, MIMIC-CXR and others), export to ONNX and quantise (int8) to stay mobile-friendly. Add a tuberculosis head trained on public TB sets (Shenzhen, Montgomery, TBX11K). Grad-CAM style heatmaps show where the model looks.
+4. **Data and licences**: use only datasets whose licences allow it (some, e.g. CheXpert and MIMIC-CXR, are research-only or require credentialed access). No scraping of patient images.
+5. **Validation and framing**: evaluate on held-out sets and on phone photos of films (domain shift is the main risk). Clear "beta, educational aid, not a diagnosis" labelling: software that gives a diagnosis is a regulated medical device (EU MDR, local regulations).
+
+## Phase 3 (beta): request (handwriting) reader
+
+Goal: photograph the doctor's request and propose the matching projection(s).
+
+1. On-device handwriting OCR (TrOCR-small via ONNX/transformers.js, with Tesseract.js as a fallback for printed text).
+2. A matching layer tuned to radiology requests: abbreviations and shorthand (`F+P`, `F/P`, `Rx`, `ASP`, `DFP`, `bilat`, `G/D`), French and English eponyms, fuzzy matching against the incidence catalogue, then one-tap open of the matching incidence(s).
+3. Improve with consented, anonymised sample requests; nothing leaves the device by default.
