@@ -31,7 +31,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/models\//],
+        navigateFallbackDenylist: [/^\/models\//, /^\/api\//],
         // The AI runtime (≈15 MB) is fetched only when the diagnosis camera is used, then kept offline.
         runtimeCaching: [
           {
