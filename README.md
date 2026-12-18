@@ -1,0 +1,68 @@
+# RADKIT
+
+**La boîte à outils du manipulateur radio · The radiology technician's toolkit.**
+
+RADKIT is a Progressive Web App for radiographers. It installs on phones and computers and works offline, in French and English.
+
+## Modules
+
+| Module | Status |
+| --- | --- |
+| **Incidence finder**: body part → projection → positioning plates, step-by-step positioning, central ray, collimation, indicative exposure factors, image quality criteria and what the doctor is looking for | ✅ Phase 1 |
+| **Diagnosis camera**: photograph a film, get contrast/adjustment guidance and an on-device AI reading | 🧪 Phase 2 (beta) |
+| **Request reader**: reads the doctor's handwriting to find the requested projection | 🧪 Phase 3 (beta) |
+
+See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Incidence finder
+
+- 40 projections across 14 body parts (chest, abdomen, shoulder, elbow, forearm, wrist, hand, pelvis/hip, knee, ankle, foot, cervical and lumbar spine, skull and sinuses), including French eponyms (Blondeau, Hirtz, Lamy, Lequesne, Schuss, Lauenstein…).
+- Every plate is drawn in code from one drawing kit (`src/illustrations`), so all illustrations share the same style and follow the light/dark theme.
+- Search accepts French and English names and eponyms, without accents (e.g. `blondeau`, `waters`, `scapho`, `profil genou`).
+- Favourites and recently viewed projections are stored on the device.
+
+Exposure values are indicative for an average adult on a digital detector. They must be adapted to the equipment, the department's protocol and diagnostic reference levels. RADKIT is a reference aid; it does not replace training, protocols or medical judgement.
+
+## Stack
+
+- Vite + React + TypeScript, React Router
+- `vite-plugin-pwa` (Workbox): installable, offline, update prompt
+- No backend: a static site, so hosting on Vercel's free tier costs nothing
+
+## Development
+
+```bash
+npm install
+npm run dev            # http://localhost:5173
+npm run build          # type-check + production build in dist/
+npm run preview        # serve the production build
+npm run check:content  # validates every incidence (FR + EN, exposure ranges, illustration present)
+node scripts/icons.cjs # regenerates the PWA icons (needs Playwright)
+```
+
+## Deploy on Vercel
+
+1. In Vercel, **Add New → Project** and import this GitHub repository.
+2. Framework preset: **Vite** (detected). Build command `npm run build`, output `dist` (already set in `vercel.json`).
+3. Deploy. No environment variables are needed.
+
+`vercel.json` rewrites routes to `index.html` (client-side routing) and sets long-term caching on hashed assets.
+
+## Adding or editing an incidence
+
+1. Add the entry in `src/content/incidences/*.ts` (every text is `t('français', 'English')`).
+2. Draw its plate(s) in `src/illustrations/plates/*.tsx` with the kit primitives (`Plate`, `XRay`, `Detector`, `Cross`, `Field`, `Angle`, mannequins from `anatomy.tsx`).
+3. Register the plates in `src/illustrations/index.ts`.
+4. Run `npm run check:content`.
+
+## Project structure
+
+```
+src/
+  content/          incidence data (FR/EN), body parts and regions
+  illustrations/    drawing kit, anatomy builders, plates per region
+  pages/            Home, Finder, Part, Detail, Beta, Settings
+  components/       Layout, body map, update prompt, logo
+  lib/              search, local storage (favourites, recent, theme)
+  i18n.tsx          language provider and UI strings
+```
