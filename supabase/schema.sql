@@ -219,6 +219,10 @@ revoke all on function public.is_admin() from anon, authenticated;
 revoke all on function public.handle_new_user() from anon, authenticated;
 revoke all on function public.handle_user_email_change() from anon, authenticated;
 revoke all on function public.make_admin(text) from anon, authenticated;
+-- Supabase grants EXECUTE on new functions to anon directly; admin and session RPCs need a signed-in user.
+revoke all on function public.set_access_status(uuid, public.access_status) from anon;
+revoke all on function public.delete_account(uuid) from anon;
+revoke all on function public.touch_last_seen() from anon;
 
 grant execute on function public.is_admin() to authenticated;
 grant execute on function public.set_access_status(uuid, public.access_status) to authenticated;
