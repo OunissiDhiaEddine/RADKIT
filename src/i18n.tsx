@@ -91,16 +91,27 @@ const ui = {
   /* Access control */
   gateTitle: { fr: 'Accès réservé', en: 'Restricted access' },
   gateIntro: {
-    fr: 'RADKIT est en accès restreint pendant sa phase de lancement. Demandez un accès : l’administrateur valide chaque demande.',
-    en: 'RADKIT is invite-only during its launch. Request access: the administrator reviews every request.'
+    fr: 'RADKIT est réservé à l’équipe. Entrez votre nom : l’administrateur valide chaque demande, puis l’accès reste mémorisé sur cet appareil.',
+    en: 'RADKIT is for the team only. Enter your name: the administrator approves each request, then access is remembered on this device.'
   },
-  tabRequest: { fr: 'Demander l’accès', en: 'Request access' },
-  tabSignIn: { fr: 'Se connecter', en: 'Sign in' },
   fullName: { fr: 'Nom et prénom', en: 'Full name' },
+  nameHint: {
+    fr: 'Tel que vos collègues vous connaissent, pour que l’administrateur vous reconnaisse.',
+    en: 'As your co-workers know you, so the administrator recognises you.'
+  },
+  errName: { fr: 'Entrez votre nom.', en: 'Enter your name.' },
+  errNotAdmin: {
+    fr: 'Ce compte n’est pas administrateur.',
+    en: 'This account is not an administrator.'
+  },
+  rememberedHere: {
+    fr: 'Votre accès est mémorisé sur cet appareil.',
+    en: 'Your access is remembered on this device.'
+  },
+  requestedAs: { fr: 'Demande au nom de', en: 'Request in the name of' },
+  newRequest: { fr: 'Nouvelle demande', en: 'New request' },
   email: { fr: 'Adresse e-mail', en: 'Email address' },
   password: { fr: 'Mot de passe', en: 'Password' },
-  passwordHint: { fr: '8 caractères minimum.', en: 'At least 8 characters.' },
-  newPassword: { fr: 'Nouveau mot de passe', en: 'New password' },
   profession: { fr: 'Profession', en: 'Profession' },
   profTech: { fr: 'Manipulateur(trice) radio', en: 'Radiographer' },
   profStudent: { fr: 'Étudiant(e) manipulateur', en: 'Radiography student' },
@@ -109,33 +120,19 @@ const ui = {
   establishment: { fr: 'Établissement ou école', en: 'Hospital, clinic or school' },
   messageOpt: { fr: 'Message pour l’administrateur (facultatif)', en: 'Message to the administrator (optional)' },
   messagePh: { fr: 'Ex. service, ville, comment vous avez connu RADKIT…', en: 'E.g. department, city, how you heard about RADKIT…' },
-  sendRequest: { fr: 'Envoyer la demande', en: 'Send request' },
+  sendRequest: { fr: 'Demander l’accès', en: 'Request access' },
   signIn: { fr: 'Se connecter', en: 'Sign in' },
   signOut: { fr: 'Se déconnecter', en: 'Sign out' },
-  forgot: { fr: 'Mot de passe oublié ?', en: 'Forgot password?' },
-  sendReset: { fr: 'Envoyer le lien', en: 'Send link' },
-  resetSent: {
-    fr: 'Si un compte existe pour cette adresse, un lien de réinitialisation vient d’être envoyé.',
-    en: 'If an account exists for this address, a reset link has just been sent.'
-  },
-  resetTitle: { fr: 'Choisir un nouveau mot de passe', en: 'Choose a new password' },
   save: { fr: 'Enregistrer', en: 'Save' },
   cancel: { fr: 'Annuler', en: 'Cancel' },
-  confirmEmail: {
-    fr: 'Demande enregistrée. Confirmez votre adresse via le lien reçu par e-mail, puis connectez-vous.',
-    en: 'Request saved. Confirm your address with the link sent by email, then sign in.'
-  },
   errInvalid: { fr: 'E-mail ou mot de passe incorrect.', en: 'Incorrect email or password.' },
-  errExists: { fr: 'Un compte existe déjà avec cette adresse. Connectez-vous.', en: 'An account already exists for this address. Sign in.' },
-  errWeak: { fr: 'Mot de passe trop faible (8 caractères minimum).', en: 'Password too weak (at least 8 characters).' },
-  errUnconfirmed: { fr: 'Adresse e-mail non confirmée. Vérifiez votre boîte de réception.', en: 'Email address not confirmed. Check your inbox.' },
   errRate: { fr: 'Trop de tentatives. Réessayez dans quelques minutes.', en: 'Too many attempts. Try again in a few minutes.' },
   errNetwork: { fr: 'Serveur injoignable. Vérifiez votre connexion.', en: 'Server unreachable. Check your connection.' },
   errGeneric: { fr: 'Une erreur est survenue. Réessayez.', en: 'Something went wrong. Try again.' },
   pendingTitle: { fr: 'Demande en cours d’examen', en: 'Request under review' },
   pendingText: {
-    fr: 'Votre demande a bien été reçue. Vous aurez accès à RADKIT dès qu’elle sera validée par l’administrateur.',
-    en: 'Your request has been received. You will get access to RADKIT as soon as the administrator approves it.'
+    fr: 'Votre demande a bien été reçue. RADKIT s’ouvrira sur cet appareil dès que l’administrateur l’aura validée.',
+    en: 'Your request has been received. RADKIT will open on this device as soon as the administrator approves it.'
   },
   rejectedTitle: { fr: 'Demande refusée', en: 'Request declined' },
   rejectedText: {
@@ -181,7 +178,7 @@ const ui = {
     fr: 'Supprimer définitivement le compte de {name} ? Cette action est irréversible.',
     en: 'Permanently delete {name}’s account? This cannot be undone.'
   },
-  searchUsers: { fr: 'Rechercher un nom, un e-mail, un établissement…', en: 'Search a name, email, hospital…' },
+  searchUsers: { fr: 'Rechercher un nom…', en: 'Search a name…' },
   noUsers: { fr: 'Aucun utilisateur dans cette liste.', en: 'No users in this list.' },
   requested: { fr: 'Demande', en: 'Requested' },
   decided: { fr: 'Décision', en: 'Decided' },

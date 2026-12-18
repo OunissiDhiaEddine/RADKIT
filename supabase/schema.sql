@@ -62,8 +62,8 @@ create policy "profiles: read own row or all if admin"
   to authenticated
   using (id = (select auth.uid()) or (select public.is_admin()));
 
--- Creates the access request when someone signs up. Fields come from the sign-up form
--- (user metadata) and are trimmed and length-limited here; the status is always 'pending'.
+-- Creates the access request when someone signs up (co-workers sign in anonymously with a name). Fields come from
+-- the user metadata and are trimmed and length-limited here; the status is always 'pending'.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -184,7 +184,7 @@ as $$
 $$;
 
 -- Bootstrap: makes an existing account an approved administrator.
--- Run in the SQL Editor after you have requested access from the app with your own email:
+-- Run in the SQL Editor after creating the administrator's email account (Authentication > Users > Add user):
 --   select public.make_admin('you@example.com');
 create or replace function public.make_admin(user_email text)
 returns text
@@ -200,7 +200,7 @@ begin
    where lower(email) = lower(btrim(user_email));
   get diagnostics n = row_count;
   if n = 0 then
-    raise exception 'no account with email %: request access from the app first', user_email;
+    raise exception 'no account with email %: create it in Authentication > Users first', user_email;
   end if;
   return 'ok: ' || user_email || ' is now an administrator';
 end;
@@ -219,6 +219,10 @@ revoke all on function public.is_admin() from anon, authenticated;
 revoke all on function public.handle_new_user() from anon, authenticated;
 revoke all on function public.handle_user_email_change() from anon, authenticated;
 revoke all on function public.make_admin(text) from anon, authenticated;
+-- Supabase grants EXECUTE on new functions to anon directly; admin and session RPCs need a signed-in user.
+revoke all on function public.set_access_status(uuid, public.access_status) from anon;
+revoke all on function public.delete_account(uuid) from anon;
+revoke all on function public.touch_last_seen() from anon;
 
 grant execute on function public.is_admin() to authenticated;
 grant execute on function public.set_access_status(uuid, public.access_status) to authenticated;

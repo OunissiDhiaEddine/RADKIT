@@ -72,7 +72,7 @@ function UserCard({
   const tr = useT();
   const date = useDate();
   const prof = PROFESSIONS.find((p) => p.id === u.profession);
-  const name = u.full_name || u.email;
+  const name = u.full_name || u.email || '?';
   return (
     <article className={`card user-card st-${u.status}`}>
       <div className="user-main">
@@ -90,9 +90,11 @@ function UserCard({
             )}
             {self && <span className="chip">{tr('you')}</span>}
           </h3>
-          <a href={`mailto:${u.email}`} className="user-mail">
-            {u.email}
-          </a>
+          {u.email && (
+            <a href={`mailto:${u.email}`} className="user-mail">
+              {u.email}
+            </a>
+          )}
           <p className="user-meta">
             {[prof ? tr(prof.label) : u.profession, u.establishment].filter(Boolean).join(' · ')}
           </p>
