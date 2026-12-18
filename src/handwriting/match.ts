@@ -37,6 +37,8 @@ export function normalize(s: string): string {
     .replace(/(^|\s)\+(?=[a-z]{3,})/g, '$1t')
     .replace(/([a-z]{3,})\+(?=[a-z]{1,2}\b)/g, '$1t')
     .replace(/(\d)\s*\/\s*(\d)/g, '$1§$2')
+    // "3/4" (oblique) is often read as 3/1, 3/9 or 2/4.
+    .replace(/\b[23]§[1349]\b/g, '3§4')
     .replace(/[+/]/g, ' $& ')
     .replace(/§/g, '/')
     .replace(/[’'`]/g, ' ')
@@ -235,26 +237,28 @@ function findHits(tokens: Token[]): Hit[] {
   }
   picked.sort((a, b) => a.start - b.start);
 
-  // Single letters (F, P, D, G, R, L) are only trusted in context.
-  return picked.filter((h, idx) => {
+  // Single letters (F, P, D, G, R, L) are only trusted in context: side letters next to a body part,
+  // then view letters next to "+", "/" or a body part (with its side letter) on the same line.
+  const touches = (o: Hit | undefined, h: Hit) => !!o && (o.end === h.start || o.start === h.end);
+  const sides = picked.filter((h, idx) => {
+    if (!(h.p.kind === 'side' && h.p.letter)) return true;
     const prev = picked[idx - 1];
     const next = picked[idx + 1];
-    const touches = (o: Hit | undefined) => !!o && (o.end === h.start || o.start === h.end);
-    const sepNear = tokens[h.start - 1]?.sep || tokens[h.end]?.sep;
-    if (h.p.kind === 'view' && h.p.letter) {
-      if (sepNear) return true;
-      // "Bassin F", "Genou D F": right after a body part (a side letter may sit between).
-      const before = prev?.p.kind === 'side' && touches(prev) ? picked[idx - 2] : prev;
-      return !!before && (before.p.kind === 'anatomy' || before.p.kind === 'side') && before.end >= h.start - 2;
-    }
-    if (h.p.kind === 'side' && h.p.letter) {
-      const t = h.term;
-      const afterPart = touches(prev) && (prev!.p.kind === 'anatomy' || prev!.p.kind === 'named');
-      const beforePart = touches(next) && next!.p.kind === 'anatomy';
-      if (t === '6') return afterPart;
-      return afterPart || beforePart;
-    }
-    return true;
+    const afterPart = touches(prev, h) && (prev!.p.kind === 'anatomy' || prev!.p.kind === 'named');
+    const beforePart = touches(next, h) && next!.p.kind === 'anatomy';
+    return h.term === '6' ? afterPart : afterPart || beforePart;
+  });
+  return sides.filter((h, idx) => {
+    if (!(h.p.kind === 'view' && h.p.letter)) return true;
+    if (tokens[h.start - 1]?.sep || tokens[h.end]?.sep) return true;
+    const prev = sides[idx - 1];
+    const before = prev?.p.kind === 'side' && touches(prev, h) ? sides[idx - 2] : prev;
+    return (
+      !!before &&
+      (before.p.kind === 'anatomy' || before.p.kind === 'side') &&
+      before.end >= h.start - 2 &&
+      tokens[before.start].line === tokens[h.start].line
+    );
   });
 }
 
@@ -481,6 +485,8 @@ export function readRequest(text: string): ReadResult {
     }
     if (p.kind === 'named') {
       const fits = current && anatomyPart[current.a] === anatomyPart[p.a] && current.lastToken >= h.start - 12;
+      // A loosely read eponym ("durite" for "defile") cannot start an exam on its own.
+      if (!fits && h.score < 0.85) continue;
       attach(fits ? current! : open(p.a, h), h);
       continue;
     }
