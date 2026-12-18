@@ -31,13 +31,20 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/models\//, /^\/api\//],
+        navigateFallbackDenylist: [/^\/models\//, /^\/api\//, /^\/ocr\//],
+        // The request reader's OCR engine (≈8 MB) is only fetched when that tool is used, then kept for offline use.
+        globIgnores: ['ocr/**'],
         // The AI runtime (≈15 MB) is fetched only when the diagnosis camera is used, then kept offline.
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.endsWith('.wasm'),
             handler: 'CacheFirst',
             options: { cacheName: 'radkit-wasm', expiration: { maxEntries: 4 } }
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/ocr/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'radkit-ocr', expiration: { maxEntries: 8 } }
           }
         ]
       }
