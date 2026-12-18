@@ -1,4 +1,4 @@
-pytorch2.16.0:µÍÚ
+pytorch2.16.0:±ÍÚ
 f
 +f.denseblock1.denselayer1.conv2.weight_fp16&f.denseblock1.denselayer1.conv2.weight"Cast*	
 to†
@@ -2441,18 +2441,11 @@ $f.denseblock4.denselayer9.norm1.bias
 training_mode †
 C
 $/f/norm5/BatchNormalization_output_0/Relu_output_0/Relu"Relu
-_
-/Relu_output_0/ReduceMean_output_0/ReduceMean"
+P
+/Relu_output_0feats/ReduceMean"
 ReduceMean*
 axes@@†*
 keepdims †
-y
-/ReduceMean_output_0
-c.weight
-c.bias/c/Gemm_output_0/c/Gemm"Gemm*
-alpha  Ä?†*
-beta  Ä?†*
-transB†
 [
 c.weight
 /Relu_output_0/Einsum_output_0/Einsum"Einsum*
@@ -2460,6 +2453,13 @@ y
 2
 /Einsum_output_0
 onnx::Add_1342cam/Add"Add
+j
+feats
+c.weight
+c.bias/c/Gemm_output_0/c/Gemm"Gemm*
+alpha  Ä?†*
+beta  Ä?†*
+transB†
 ,
 /c/Gemm_output_0probs/Sigmoid"Sigmoid
 main_graph*Ø@B&f.denseblock1.denselayer1.norm1.weightJÄ<B1?1!?é)a?Õîz?Ço?àU6?ΩrV?5zñ?Nˆn? ?Tœ<?¥Q8?.⁄3?6ó?®®%?&^?I@»>í^Y?7¥?BèB?QŒ0?‹Úp?ùÃ2?(mÚ>v?_î?l?Ib?6Í?‘	h?ß˝≈>≤9P?ìÍå?X÷?π_?›z?Ä}5?ç¥?îz?QÛ$?=<?^÷ù>4èü>íû√>6/?hì8??'-?∫ïn? Ä/?¶°-?∫Y?´^Õ>ÃÄ\?≤3?TIq?“	?Ö?ÃC?æ≈@?:œ[?©VÖ?¥z??ü?=?t	?*≠@B$f.denseblock1.denselayer1.norm1.biasJÄ|ßî=ª%è>ˆJ?äÆ\>õ¬K?Ä%?ÙLW?0œì?Œ’=%K<â∂Ñ=h
@@ -35299,4 +35299,8 @@ kÄ3,ä Ä°+ Ä Ä  <  Ä Äœ∏Ä Ä  -0e      ∆ Ä  ‰ oÄlÄ>ÄÄ1 Ä ÄU√ ù1“tôDÿ  ÄÄ
 
 
 
-B
+b
+feats
+	
+
+ÄB
