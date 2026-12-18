@@ -1,8 +1,10 @@
-import { Camera, House, Moon, PenLine, ScanSearch, Settings, Sun } from 'lucide-react';
+import { Camera, House, Moon, PenLine, ScanSearch, Settings, ShieldCheck, Sun } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { useLang, useT } from '../i18n';
 import { applyTheme, getThemePref } from '../lib/store';
+import { useAccess } from '../access/AccessProvider';
+import { usePendingCount } from '../pages/Admin';
 import { Logo } from './Logo';
 import { UpdatePrompt } from './UpdatePrompt';
 
@@ -20,7 +22,7 @@ export function LangSwitch() {
   );
 }
 
-function ThemeButton() {
+export function ThemeButton() {
   const tr = useT();
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
   return (
@@ -42,6 +44,8 @@ function ThemeButton() {
 export function Layout({ children }: { children: ReactNode }) {
   const tr = useT();
   const { pathname } = useLocation();
+  const { profile } = useAccess();
+  const pending = usePendingCount();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -77,6 +81,12 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="spacer" />
           <LangSwitch />
           <ThemeButton />
+          {profile?.is_admin && (
+            <Link to="/admin" className="icon-btn badge-host" aria-label={tr('admin')} title={tr('admin')}>
+              <ShieldCheck />
+              {pending > 0 && <span className="badge">{pending}</span>}
+            </Link>
+          )}
           <Link to="/settings" className="icon-btn" aria-label={tr('settings')} title={tr('settings')}>
             <Settings />
           </Link>

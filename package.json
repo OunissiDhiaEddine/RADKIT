@@ -12,6 +12,7 @@
     "check:content": "node scripts/check-content.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "lucide-react": "^1.94.0",
     "onnxruntime-web": "^1.31.1",
     "react": "^19.3.1",
