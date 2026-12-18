@@ -1,10 +1,14 @@
+import { LogOut, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAccess } from '../access/AccessProvider';
 import { LangSwitch } from '../components/Layout';
 import { useT } from '../i18n';
 import { applyTheme, getThemePref, type ThemePref } from '../lib/store';
 
 export function Settings() {
   const tr = useT();
+  const { profile, anonymous, signOut } = useAccess();
   const [theme, setTheme] = useState<ThemePref>(getThemePref);
   const pick = (t: ThemePref) => {
     setTheme(t);
@@ -16,6 +20,29 @@ export function Settings() {
         <h1>{tr('settings')}</h1>
       </div>
       <div className="settings">
+        <section className="card setting">
+          <div>
+            <h2>{tr('account')}</h2>
+            <p>
+              {tr('signedInAs')} <b>{anonymous ? profile?.full_name : profile?.email}</b>
+            </p>
+            {anonymous && <p>{tr('rememberedHere')}</p>}
+          </div>
+          <div className="setting-actions">
+            {profile?.is_admin && (
+              <Link to="/admin" className="btn">
+                <ShieldCheck size={16} />
+                {tr('admin')}
+              </Link>
+            )}
+            {!anonymous && (
+              <button className="btn" onClick={() => void signOut()}>
+                <LogOut size={16} />
+                {tr('signOut')}
+              </button>
+            )}
+          </div>
+        </section>
         <section className="card setting">
           <h2>{tr('language')}</h2>
           <LangSwitch />

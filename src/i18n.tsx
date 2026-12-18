@@ -86,7 +86,111 @@ const ui = {
   notFound: { fr: 'Page introuvable.', en: 'Page not found.' },
   figure: { fr: 'Illustration', en: 'Illustration' },
   all: { fr: 'Toutes les régions', en: 'All body parts' },
-  version: { fr: 'Version', en: 'Version' }
+  version: { fr: 'Version', en: 'Version' },
+
+  /* Access control */
+  gateTitle: { fr: 'Accès réservé', en: 'Restricted access' },
+  gateIntro: {
+    fr: 'RADKIT est réservé à l’équipe. Entrez votre nom : l’administrateur valide chaque demande, puis l’accès reste mémorisé sur cet appareil.',
+    en: 'RADKIT is for the team only. Enter your name: the administrator approves each request, then access is remembered on this device.'
+  },
+  fullName: { fr: 'Nom et prénom', en: 'Full name' },
+  nameHint: {
+    fr: 'Tel que vos collègues vous connaissent, pour que l’administrateur vous reconnaisse.',
+    en: 'As your co-workers know you, so the administrator recognises you.'
+  },
+  errName: { fr: 'Entrez votre nom.', en: 'Enter your name.' },
+  errNotAdmin: {
+    fr: 'Ce compte n’est pas administrateur.',
+    en: 'This account is not an administrator.'
+  },
+  rememberedHere: {
+    fr: 'Votre accès est mémorisé sur cet appareil.',
+    en: 'Your access is remembered on this device.'
+  },
+  requestedAs: { fr: 'Demande au nom de', en: 'Request in the name of' },
+  newRequest: { fr: 'Nouvelle demande', en: 'New request' },
+  email: { fr: 'Adresse e-mail', en: 'Email address' },
+  password: { fr: 'Mot de passe', en: 'Password' },
+  profession: { fr: 'Profession', en: 'Profession' },
+  profTech: { fr: 'Manipulateur(trice) radio', en: 'Radiographer' },
+  profStudent: { fr: 'Étudiant(e) manipulateur', en: 'Radiography student' },
+  profDoctor: { fr: 'Médecin radiologue', en: 'Radiologist' },
+  profOther: { fr: 'Autre professionnel de santé', en: 'Other healthcare professional' },
+  establishment: { fr: 'Établissement ou école', en: 'Hospital, clinic or school' },
+  messageOpt: { fr: 'Message pour l’administrateur (facultatif)', en: 'Message to the administrator (optional)' },
+  messagePh: { fr: 'Ex. service, ville, comment vous avez connu RADKIT…', en: 'E.g. department, city, how you heard about RADKIT…' },
+  sendRequest: { fr: 'Demander l’accès', en: 'Request access' },
+  signIn: { fr: 'Se connecter', en: 'Sign in' },
+  signOut: { fr: 'Se déconnecter', en: 'Sign out' },
+  save: { fr: 'Enregistrer', en: 'Save' },
+  cancel: { fr: 'Annuler', en: 'Cancel' },
+  errInvalid: { fr: 'E-mail ou mot de passe incorrect.', en: 'Incorrect email or password.' },
+  errRate: { fr: 'Trop de tentatives. Réessayez dans quelques minutes.', en: 'Too many attempts. Try again in a few minutes.' },
+  errNetwork: { fr: 'Serveur injoignable. Vérifiez votre connexion.', en: 'Server unreachable. Check your connection.' },
+  errGeneric: { fr: 'Une erreur est survenue. Réessayez.', en: 'Something went wrong. Try again.' },
+  pendingTitle: { fr: 'Demande en cours d’examen', en: 'Request under review' },
+  pendingText: {
+    fr: 'Votre demande a bien été reçue. RADKIT s’ouvrira sur cet appareil dès que l’administrateur l’aura validée.',
+    en: 'Your request has been received. RADKIT will open on this device as soon as the administrator approves it.'
+  },
+  rejectedTitle: { fr: 'Demande refusée', en: 'Request declined' },
+  rejectedText: {
+    fr: 'Votre demande d’accès n’a pas été acceptée. Contactez l’administrateur si vous pensez qu’il s’agit d’une erreur.',
+    en: 'Your access request was not accepted. Contact the administrator if you think this is a mistake.'
+  },
+  revokedTitle: { fr: 'Accès suspendu', en: 'Access suspended' },
+  revokedText: {
+    fr: 'Votre accès à RADKIT a été retiré par l’administrateur.',
+    en: 'Your access to RADKIT has been withdrawn by the administrator.'
+  },
+  unreachableTitle: { fr: 'Connexion impossible', en: 'Cannot connect' },
+  unreachableText: {
+    fr: 'Impossible de vérifier votre accès. Connectez-vous à Internet puis réessayez.',
+    en: 'Your access could not be checked. Connect to the internet and try again.'
+  },
+  unconfiguredTitle: { fr: 'Service indisponible', en: 'Service unavailable' },
+  unconfiguredText: {
+    fr: 'Le service d’accès n’est pas encore configuré.',
+    en: 'The access service is not configured yet.'
+  },
+  checkAgain: { fr: 'Vérifier à nouveau', en: 'Check again' },
+  signedInAs: { fr: 'Connecté en tant que', en: 'Signed in as' },
+  account: { fr: 'Compte', en: 'Account' },
+  admin: { fr: 'Administration', en: 'Admin' },
+  adminDesc: { fr: 'Gérez les demandes d’accès et les utilisateurs.', en: 'Manage access requests and users.' },
+  stPending: { fr: 'En attente', en: 'Pending' },
+  stApproved: { fr: 'Approuvés', en: 'Approved' },
+  stRejected: { fr: 'Refusés', en: 'Declined' },
+  stRevoked: { fr: 'Révoqués', en: 'Revoked' },
+  stAll: { fr: 'Tous', en: 'All' },
+  stPendingOne: { fr: 'En attente', en: 'Pending' },
+  stApprovedOne: { fr: 'Approuvé', en: 'Approved' },
+  stRejectedOne: { fr: 'Refusé', en: 'Declined' },
+  stRevokedOne: { fr: 'Révoqué', en: 'Revoked' },
+  approve: { fr: 'Approuver', en: 'Approve' },
+  reject: { fr: 'Refuser', en: 'Decline' },
+  revoke: { fr: 'Révoquer', en: 'Revoke' },
+  restore: { fr: 'Rétablir', en: 'Restore' },
+  remove: { fr: 'Supprimer', en: 'Delete' },
+  confirmRevoke: { fr: 'Retirer l’accès de {name} ?', en: 'Withdraw access for {name}?' },
+  confirmDelete: {
+    fr: 'Supprimer définitivement le compte de {name} ? Cette action est irréversible.',
+    en: 'Permanently delete {name}’s account? This cannot be undone.'
+  },
+  searchUsers: { fr: 'Rechercher un nom…', en: 'Search a name…' },
+  noUsers: { fr: 'Aucun utilisateur dans cette liste.', en: 'No users in this list.' },
+  requested: { fr: 'Demande', en: 'Requested' },
+  decided: { fr: 'Décision', en: 'Decided' },
+  lastSeen: { fr: 'Dernière visite', en: 'Last seen' },
+  never: { fr: 'jamais', en: 'never' },
+  you: { fr: 'vous', en: 'you' },
+  adminBadge: { fr: 'Admin', en: 'Admin' },
+  refresh: { fr: 'Actualiser', en: 'Refresh' },
+  offlineCached: {
+    fr: 'Hors connexion : dernier statut connu affiché.',
+    en: 'Offline: showing the last known status.'
+  }
 } satisfies Record<string, L>;
 
 export type UiKey = keyof typeof ui;

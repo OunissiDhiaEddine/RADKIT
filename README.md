@@ -14,6 +14,10 @@ RADKIT is a Progressive Web App for radiographers. It installs on phones and com
 
 See [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Access
+
+RADKIT is invite-only during its launch: visitors request access, and the administrator approves, declines or revokes users from the **Admin** dashboard. Accounts are handled by Supabase (free plan). Setup and administration: [docs/ACCESS.md](docs/ACCESS.md).
+
 ## Incidence finder
 
 - 40 projections across 14 body parts (chest, abdomen, shoulder, elbow, forearm, wrist, hand, pelvis/hip, knee, ankle, foot, cervical and lumbar spine, skull and sinuses), including French eponyms (Blondeau, Hirtz, Lamy, Lequesne, Schuss, Lauenstein…).
@@ -23,16 +27,26 @@ See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Exposure values are indicative for an average adult on a digital detector. They must be adapted to the equipment, the department's protocol and diagnostic reference levels. RADKIT is a reference aid; it does not replace training, protocols or medical judgement.
 
+## Diagnosis camera (beta)
+
+- Live camera with a framing guide and live quality hints, or import an image. Crop, rotate, brightness, contrast, gamma, invert and auto-levels.
+- Quality checks run instantly on the device: blur, glare or burnt-out areas, colour cast, low or harsh contrast, too dark or too bright. Most come with a one-tap fix.
+- AI analysis of **frontal chest** films with [TorchXRayVision](https://github.com/mlmed/torchxrayvision) DenseNet-121 "all" (Apache-2.0), exported to ONNX (`scripts/model/export_xrv.py`) and run in the browser with ONNX Runtime Web. 18 findings, scores normalised to the model's operating points, and a heatmap of the areas that drove each finding.
+- The model (14.5 MB) and runtime (≈3.9 MB gzipped) download only when Analyse is first used, then stay cached for offline use. No image leaves the device.
+- Clearly labelled beta and not a medical diagnosis. Some of the datasets behind the weights (CheXpert, MIMIC-CXR) are licensed for research only: review this before any commercial use.
+
 ## Stack
 
 - Vite + React + TypeScript, React Router
 - `vite-plugin-pwa` (Workbox): installable, offline, update prompt
-- No backend: a static site, so hosting on Vercel's free tier costs nothing
+- Static site on Vercel's free tier, with Supabase (free plan) for accounts and access requests
+- One Vercel cron function (`api/keepalive.js`) keeps the free Supabase project from pausing
 
 ## Development
 
 ```bash
 npm install
+cp .env.example .env.local   # Supabase URL + publishable key (see docs/ACCESS.md)
 npm run dev            # http://localhost:5173
 npm run build          # type-check + production build in dist/
 npm run preview        # serve the production build
@@ -44,7 +58,8 @@ node scripts/icons.cjs # regenerates the PWA icons (needs Playwright)
 
 1. In Vercel, **Add New → Project** and import this GitHub repository.
 2. Framework preset: **Vite** (detected). Build command `npm run build`, output `dist` (already set in `vercel.json`).
-3. Deploy. No environment variables are needed.
+3. Add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (see [docs/ACCESS.md](docs/ACCESS.md)). Without them the app stays locked on a "Service unavailable" screen.
+4. Deploy.
 
 `vercel.json` rewrites routes to `index.html` (client-side routing) and sets long-term caching on hashed assets.
 
@@ -61,8 +76,11 @@ node scripts/icons.cjs # regenerates the PWA icons (needs Playwright)
 src/
   content/          incidence data (FR/EN), body parts and regions
   illustrations/    drawing kit, anatomy builders, plates per region
-  pages/            Home, Finder, Part, Detail, Beta, Settings
+  access/           access gate, request/sign-in forms, session + status provider
+  pages/            Home, Finder, Part, Detail, Beta, Settings, Admin
   components/       Layout, body map, update prompt, logo
-  lib/              search, local storage (favourites, recent, theme)
+  lib/              search, local storage (favourites, recent, theme), Supabase client
+supabase/schema.sql database tables, security rules and admin functions
+api/keepalive.js    daily cron that keeps the free Supabase project awake
   i18n.tsx          language provider and UI strings
 ```
