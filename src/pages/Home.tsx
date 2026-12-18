@@ -51,7 +51,7 @@ export function Home() {
             {tr('open')} <ArrowRight size={16} />
           </span>
         </Link>
-        <Link to="/camera" className="card tool disabled">
+        <Link to="/camera" className="card tool">
           <div className="tool-icon">
             <Camera />
           </div>
@@ -59,7 +59,9 @@ export function Home() {
             {tr('camera')} <span className="chip beta">{tr('beta')}</span>
           </h2>
           <p>{tr('cameraDesc')}</p>
-          <span className="go">{tr('soon')}</span>
+          <span className="go">
+            {tr('open')} <ArrowRight size={16} />
+          </span>
         </Link>
         <Link to="/handwriting" className="card tool disabled">
           <div className="tool-icon">

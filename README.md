@@ -23,6 +23,14 @@ See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 Exposure values are indicative for an average adult on a digital detector. They must be adapted to the equipment, the department's protocol and diagnostic reference levels. RADKIT is a reference aid; it does not replace training, protocols or medical judgement.
 
+## Diagnosis camera (beta)
+
+- Live camera with a framing guide and live quality hints, or import an image. Crop, rotate, brightness, contrast, gamma, invert and auto-levels.
+- Quality checks run instantly on the device: blur, glare or burnt-out areas, colour cast, low or harsh contrast, too dark or too bright. Most come with a one-tap fix.
+- AI analysis of **frontal chest** films with [TorchXRayVision](https://github.com/mlmed/torchxrayvision) DenseNet-121 "all" (Apache-2.0), exported to ONNX (`scripts/model/export_xrv.py`) and run in the browser with ONNX Runtime Web. 18 findings, scores normalised to the model's operating points, and a heatmap of the areas that drove each finding.
+- The model (14.5 MB) and runtime (≈3.9 MB gzipped) download only when Analyse is first used, then stay cached for offline use. No image leaves the device.
+- Clearly labelled beta and not a medical diagnosis. Some of the datasets behind the weights (CheXpert, MIMIC-CXR) are licensed for research only: review this before any commercial use.
+
 ## Stack
 
 - Vite + React + TypeScript, React Router
