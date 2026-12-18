@@ -49,12 +49,16 @@ export function warmUp() {
   getWorker().catch(() => {});
 }
 
-export async function recognize(image: HTMLCanvasElement, progress?: OcrProgress): Promise<OcrResult> {
+/** Tesseract page segmentation: 3 = automatic layout, 6 = one block of text, 11 = sparse text. */
+export type PageMode = 3 | 6 | 11;
+
+export async function recognize(image: HTMLCanvasElement, progress?: OcrProgress, mode: PageMode = 3): Promise<OcrResult> {
   onProgress = progress ?? null;
   try {
     const w = await getWorker();
     progress?.('reading', 0);
-    const { data } = await w.recognize(image, { rotateAuto: true });
+    await w.setParameters({ tessedit_pageseg_mode: String(mode) as never });
+    const { data } = await w.recognize(image, { rotateAuto: mode === 3 });
     return { text: data.text.replace(/\n{2,}/g, '\n').trim(), confidence: data.confidence };
   } finally {
     onProgress = null;

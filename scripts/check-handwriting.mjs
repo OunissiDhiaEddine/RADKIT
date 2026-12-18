@@ -79,6 +79,13 @@ const cases = [
   ['Faux profil de Cequesne bilateral', 'hip-lequesne', 'both'],
   ['Faux prof | de Lequesne bilateral', 'hip-lequesne', 'both'],
   ['rane Lace + profil', 'skull-pa skull-lat'],
+  ['Pied D F + 3/9', 'foot-dp foot-oblique', 'right'],
+  ['Incidence de Hir+z', 'skull-hirtz'],
+  ['Clvant bras G face ‘ profil', 'forearm-ap forearm-lat', 'left'],
+  ['ENTRE HOSPITALIER\nnande d examen\nIncidence de Hirtz', 'skull-hirtz'],
+  ['je d exa\n€\nC\nIncidence de Hirtz', 'skull-hirtz'],
+  ['Hair durite face + 3/1', ''],
+  ['hir', ''],
   // Not a radiograph, or not covered yet: nothing is proposed
   ['Scanner thoracique', ''],
   ['IRM du genou D', ''],

@@ -33,7 +33,12 @@ export function normalize(s: string): string {
     .replace(/[$£€]/g, 'f')
     .replace(/[([{|\\]/g, WILD)
     .replace(/\bc\s*1\s*[-/ ]?\s*c\s*2\b/g, 'c1c2')
+    // A handwritten "t" is often read as "+": "+raumato", "Hir+z" (but keep "F+P", "face+profil").
+    .replace(/(^|\s)\+(?=[a-z]{3,})/g, '$1t')
+    .replace(/([a-z]{3,})\+(?=[a-z]{1,2}\b)/g, '$1t')
     .replace(/(\d)\s*\/\s*(\d)/g, '$1§$2')
+    // "3/4" (oblique) is often read as 3/1, 3/9 or 2/4.
+    .replace(/\b[23]§[1349]\b/g, '3§4')
     .replace(/[+/]/g, ' $& ')
     .replace(/§/g, '/')
     .replace(/[’'`]/g, ' ')
@@ -67,26 +72,30 @@ function tokenize(input: string): { tokens: Token[]; lines: string[] } {
 /* Fuzzy comparison tuned to OCR confusions                            */
 /* ------------------------------------------------------------------ */
 
-const confusableGroups = [
-  `li1${WILD}tj`,
-  `ceo${WILD}`,
-  'ftl',
-  'rpkbfcnv',
-  'g69qy',
-  's5z',
-  'sfc',
-  'z2',
-  'o0aue',
-  'uvna',
-  'mnw',
-  'hkbn',
-  'yvj',
-  '14'
+/** Shapes OCR mixes up on handwriting. Close look-alikes cost 0.3, looser ones 0.5 (a different letter costs 1). */
+const confusableGroups: [string, number][] = [
+  [`li1${WILD}tj`, 0.3],
+  [`ce${WILD}`, 0.3],
+  ['o0', 0.3],
+  ['s5', 0.3],
+  ['z2', 0.3],
+  ['g69q', 0.3],
+  ['14', 0.3],
+  ['ftl', 0.45],
+  ['sfc', 0.45],
+  ['oaue', 0.5],
+  ['uvna', 0.5],
+  ['mnw', 0.5],
+  ['rpkbfcnv', 0.5],
+  ['hkbn', 0.5],
+  ['yvjg', 0.5],
+  ['oc', 0.5]
 ];
-const confusable = new Set<string>();
-for (const g of confusableGroups) for (const a of g) for (const b of g) if (a !== b) confusable.add(a + b);
+const confusable = new Map<string, number>();
+for (const [g, cost] of confusableGroups)
+  for (const a of g) for (const b of g) if (a !== b) confusable.set(a + b, Math.min(cost, confusable.get(a + b) ?? 1));
 
-const subCost = (a: string, b: string) => (a === b ? 0 : confusable.has(a + b) ? 0.35 : 1);
+const subCost = (a: string, b: string) => (a === b ? 0 : confusable.get(a + b) ?? 1);
 const indelCost = (c: string) => (c === WILD || c === ' ' ? 0.3 : 1);
 
 function distance(a: string, b: string): number {
@@ -118,7 +127,7 @@ export function similarity(read: string, term: string): number {
 
 function threshold(term: string): number {
   const n = term.replace(/ /g, '').length;
-  if (n <= 3) return 0.86;
+  if (n <= 3) return 0.83;
   if (n === 4) return 0.85;
   if (n === 5) return 0.78;
   return 0.72;
@@ -191,7 +200,7 @@ function findHits(tokens: Token[]): Hit[] {
           continue;
         }
         // Common words and names are never stretched into a term.
-        if (isName || slice.some((tk) => stopWords.has(tk.text))) continue;
+        if (isName || slice.some((tk) => stopWords.has(tk.text) && !e.term.split(' ').includes(tk.text))) continue;
         if (Math.abs(read.length - e.term.length) > e.term.length * 0.4 + 1) continue;
         let score = similarity(read, e.term);
         // Doctors abbreviate: "lomb.", "chev.", "poig." (prefix of a long body-part word).
@@ -203,6 +212,18 @@ function findHits(tokens: Token[]): Hit[] {
     }
   }
   // Keep the strongest non-overlapping readings: long, well-read terms first.
+  // A loose reading spanning several words must not swallow a word read exactly ("face ‘ profil" is not "false profile").
+  const exactAt = new Set(all.filter((h) => h.score === 1 && h.end - h.start === 1).map((h) => h.start));
+  for (let k = all.length - 1; k >= 0; k--) {
+    const h = all[k];
+    if (h.score >= 0.9 || h.end - h.start < 2) continue;
+    const words = h.term.split(' ');
+    for (let j = h.start; j < h.end; j++)
+      if (exactAt.has(j) && !words.includes(tokens[j].text)) {
+        all.splice(k, 1);
+        break;
+      }
+  }
   const weight = (h: Hit) => h.term.length * h.score ** 3;
   all.sort((a, b) => weight(b) - weight(a) || b.score - a.score);
   const used = new Array<boolean>(tokens.length).fill(false);
@@ -216,26 +237,28 @@ function findHits(tokens: Token[]): Hit[] {
   }
   picked.sort((a, b) => a.start - b.start);
 
-  // Single letters (F, P, D, G, R, L) are only trusted in context.
-  return picked.filter((h, idx) => {
+  // Single letters (F, P, D, G, R, L) are only trusted in context: side letters next to a body part,
+  // then view letters next to "+", "/" or a body part (with its side letter) on the same line.
+  const touches = (o: Hit | undefined, h: Hit) => !!o && (o.end === h.start || o.start === h.end);
+  const sides = picked.filter((h, idx) => {
+    if (!(h.p.kind === 'side' && h.p.letter)) return true;
     const prev = picked[idx - 1];
     const next = picked[idx + 1];
-    const touches = (o: Hit | undefined) => !!o && (o.end === h.start || o.start === h.end);
-    const sepNear = tokens[h.start - 1]?.sep || tokens[h.end]?.sep;
-    if (h.p.kind === 'view' && h.p.letter) {
-      if (sepNear) return true;
-      // "Bassin F", "Genou D F": right after a body part (a side letter may sit between).
-      const before = prev?.p.kind === 'side' && touches(prev) ? picked[idx - 2] : prev;
-      return !!before && (before.p.kind === 'anatomy' || before.p.kind === 'side') && before.end >= h.start - 2;
-    }
-    if (h.p.kind === 'side' && h.p.letter) {
-      const t = h.term;
-      const afterPart = touches(prev) && (prev!.p.kind === 'anatomy' || prev!.p.kind === 'named');
-      const beforePart = touches(next) && next!.p.kind === 'anatomy';
-      if (t === '6') return afterPart;
-      return afterPart || beforePart;
-    }
-    return true;
+    const afterPart = touches(prev, h) && (prev!.p.kind === 'anatomy' || prev!.p.kind === 'named');
+    const beforePart = touches(next, h) && next!.p.kind === 'anatomy';
+    return h.term === '6' ? afterPart : afterPart || beforePart;
+  });
+  return sides.filter((h, idx) => {
+    if (!(h.p.kind === 'view' && h.p.letter)) return true;
+    if (tokens[h.start - 1]?.sep || tokens[h.end]?.sep) return true;
+    const prev = sides[idx - 1];
+    const before = prev?.p.kind === 'side' && touches(prev, h) ? sides[idx - 2] : prev;
+    return (
+      !!before &&
+      (before.p.kind === 'anatomy' || before.p.kind === 'side') &&
+      before.end >= h.start - 2 &&
+      tokens[before.start].line === tokens[h.start].line
+    );
   });
 }
 
@@ -270,6 +293,8 @@ export interface ReadResult {
 
 interface Segment {
   a: Anatomy;
+  anatomyTerm: string;
+  anatomyScore: number;
   line: number;
   views: Set<View>;
   named: string[];
@@ -395,6 +420,8 @@ export function readRequest(text: string): ReadResult {
   const newSeg = (a: Anatomy, h: Hit): Segment => {
     const s: Segment = {
       a,
+      anatomyTerm: h.term,
+      anatomyScore: h.score,
       line: tokens[h.start].line,
       views: new Set(),
       named: [],
@@ -458,6 +485,8 @@ export function readRequest(text: string): ReadResult {
     }
     if (p.kind === 'named') {
       const fits = current && anatomyPart[current.a] === anatomyPart[p.a] && current.lastToken >= h.start - 12;
+      // A loosely read eponym ("durite" for "defile") cannot start an exam on its own.
+      if (!fits && h.score < 0.85) continue;
       attach(fits ? current! : open(p.a, h), h);
       continue;
     }
@@ -466,6 +495,13 @@ export function readRequest(text: string): ReadResult {
     const partLaterOnLine = hits.slice(idx + 1).some((x) => tokens[x.start].line === line && isPart(x));
     if (!current || (partFirstOnLine && partLaterOnLine)) pending.push(h);
     else attach(current, h);
+  }
+
+  // A short body-part word read loosely ("hir" for "hip") only counts if something else on the request backs it.
+  for (let i = segs.length - 1; i >= 0; i--) {
+    const s = segs[i];
+    const loose = s.anatomyScore < 1 && s.anatomyTerm.length <= 3;
+    if (loose && !s.views.size && !s.named.length && !s.mods.size && !s.side) segs.splice(i, 1);
   }
 
   // "Genou et cheville D F+P": an empty segment followed by a connector shares the next one's views.
@@ -534,4 +570,15 @@ export function readRequest(text: string): ReadResult {
     e.items.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
   }
   return { exams, notCovered, otherModality };
+}
+
+/**
+ * How much sense a reading makes as an exam request: higher when more incidences are read, read
+ * exactly and named explicitly. Used to choose between several readings of the same photo.
+ */
+export function scoreReading(text: string): number {
+  const r = readRequest(text);
+  let s = 0;
+  for (const e of r.exams) for (const it of e.items) s += (it.inferred ? 0.4 : 1) * e.score;
+  return s;
 }
