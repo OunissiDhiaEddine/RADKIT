@@ -20,28 +20,32 @@ const cases = JSON.parse(fs.readFileSync(path.join(dir, 'cases.json'), 'utf8'));
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage();
-  await page.goto(base + '/');
-  await page.evaluate(() => {
-    const id = '00000000-0000-4000-8000-000000000001';
-    const exp = Math.floor(Date.now() / 1000) + 86400;
-    const b64 = (o) => btoa(JSON.stringify(o));
-    localStorage.setItem(
-      'radkit.auth',
-      JSON.stringify({
-        access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, exp, role: 'authenticated' })}.x`,
-        refresh_token: 'r',
-        token_type: 'bearer',
-        expires_in: 86400,
-        expires_at: exp,
-        user: { id, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() }
-      })
-    );
-    localStorage.setItem('radkit.profile', JSON.stringify({ id, status: 'approved', role: 'user', full_name: 'Eval', email: null }));
-  });
+  const seed = async () => {
+    await page.goto(base + '/');
+    await page.evaluate(() => {
+      const id = '00000000-0000-4000-8000-000000000001';
+      const exp = Math.floor(Date.now() / 1000) + 86400;
+      const b64 = (o) => btoa(JSON.stringify(o));
+      localStorage.setItem(
+        'radkit.auth',
+        JSON.stringify({
+          access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, exp, role: 'authenticated' })}.x`,
+          refresh_token: 'r',
+          token_type: 'bearer',
+          expires_in: 86400,
+          expires_at: exp,
+          user: { id, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() }
+        })
+      );
+      localStorage.setItem('radkit.profile', JSON.stringify({ id, status: 'approved', role: 'user', full_name: 'Eval', email: null }));
+    });
+  };
   for (let attempt = 0; ; attempt++) {
+    // The access gate occasionally signs the fake session out while it starts: seed it again on each try.
+    await seed();
     await page.goto(base + '/handwriting');
-    if (await page.waitForSelector('.hw', { timeout: 15000 }).then(() => true, () => false)) break;
-    if (attempt === 2) throw new Error('The request reader did not open (access gate?)');
+    if (await page.waitForSelector('.hw', { timeout: 20000 }).then(() => true, () => false)) break;
+    if (attempt === 5) throw new Error('The request reader did not open (access gate?)');
   }
 
   const res = [];
