@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom';
 import { Thumb } from '../components/PlateView';
 import { incidenceById, partById } from '../content';
 import { readRequest, type Exam } from '../handwriting/match';
-import { recognize, warmUp, type OcrStage } from '../handwriting/ocr';
+import { readBest } from '../handwriting/multipass';
+import { warmUp, type OcrStage } from '../handwriting/ocr';
 import { FULL, loadImage, prepare, rotate, type Crop } from '../handwriting/prep';
 import { EXAMPLES, H } from '../handwriting/text';
 import { useT } from '../i18n';
@@ -43,7 +44,7 @@ export function Handwriting() {
   const read = async (src: HTMLCanvasElement, c: Crop) => {
     setStatus({ kind: 'busy', stage: 'engine', progress: 0 });
     try {
-      const r = await recognize(prepare(src, c), (stage, progress) => setStatus({ kind: 'busy', stage, progress }));
+      const r = await readBest(prepare(src, c), (stage, progress) => setStatus({ kind: 'busy', stage, progress }));
       setText(r.text);
       setOcrConf(r.confidence);
       setStatus({ kind: 'idle' });
