@@ -1,12 +1,38 @@
-import { defineConfig } from 'vite';
+import { readdirSync } from 'node:fs';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
+
+const BANNER = '/*! RADKIT © 2026 Dhia Eddine Ounissi. All rights reserved. Unauthorised copying, redistribution or hosting is prohibited. */';
+
+/**
+ * Lists the protected files (served only to approved users, see middleware.js) in
+ * /protected-files.json, so the app can keep them for offline use once access is granted.
+ */
+function protectedFileList(): Plugin {
+  return {
+    name: 'radkit-protected-files',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const app = Object.keys(bundle)
+        .filter((f) => f.startsWith('assets/p/'))
+        .map((f) => `/${f}`)
+        .sort();
+      const plates = readdirSync('public/plates')
+        .filter((f) => f.endsWith('-thumb.webp') || f === 'room.webp')
+        .map((f) => `/plates/${f}`)
+        .sort();
+      this.emitFile({ type: 'asset', fileName: 'protected-files.json', source: JSON.stringify({ app, plates }) });
+    }
+  };
+}
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
+    protectedFileList(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
@@ -29,19 +55,25 @@ export default defineConfig({
         ]
       },
       workbox: {
-        // 3D plates: the small thumbnails, the picker's room backdrop and the body mesh are precached;
-        // full-size plates are cached the first time they are opened.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,bin}', 'plates/*-thumb.webp', 'plates/room.webp'],
+        // Only the public shell is precached. The protected part (assets/p: app code and 3D body mesh,
+        // plates, models) is refused until the user is approved, so it is cached at run time instead,
+        // and src/lib/offline.ts fills these caches in the background once access is granted.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/models\//, /^\/api\//, /^\/ocr\//],
         // The request reader's OCR engine (≈8 MB) is only fetched when that tool is used, then kept for offline use.
-        globIgnores: ['ocr/**'],
+        globIgnores: ['ocr/**', 'assets/p/**', 'protected-files.json'],
         // The AI runtime (≈15 MB) is fetched only when the diagnosis camera is used, then kept offline.
         runtimeCaching: [
           {
+            urlPattern: ({ url }) => url.pathname.startsWith('/assets/p/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'radkit-app' }
+          },
+          {
             urlPattern: ({ url }) => url.pathname.startsWith('/plates/'),
             handler: 'CacheFirst',
-            options: { cacheName: 'radkit-plates', expiration: { maxEntries: 200 } }
+            options: { cacheName: 'radkit-plates', expiration: { maxEntries: 400 } }
           },
           {
             urlPattern: ({ url }) => url.pathname.endsWith('.wasm'),
@@ -57,5 +89,17 @@ export default defineConfig({
       }
     })
   ],
-  build: { target: 'es2020', sourcemap: false }
+  build: {
+    target: 'es2020',
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        // The entry chunk (sign-in screens) stays public; every chunk loaded later is protected.
+        chunkFileNames: 'assets/p/[name]-[hash].js',
+        assetFileNames: (asset) =>
+          /\.bin$/.test(asset.names?.[0] ?? '') ? 'assets/p/[name]-[hash][extname]' : 'assets/[name]-[hash][extname]',
+        postBanner: BANNER
+      }
+    }
+  }
 });
