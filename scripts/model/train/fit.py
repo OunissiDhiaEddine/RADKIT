@@ -12,7 +12,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold
 
-from common import DATA, LABELS, MODELS, OP, ROOT, op_norm, save_json
+from common import DATA, LABELS, MODELS, ROOT, op_norm, save_json
 
 RNG = 0
 # Findings in the lung fields: used for the "abnormal film" check on the TB sets.

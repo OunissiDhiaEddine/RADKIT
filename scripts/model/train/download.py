@@ -20,7 +20,13 @@ SETS = {
     "shenzhen": NLM + "Shenzhen-Hospital-CXR-Set/CXR_png/",
     "montgomery": NLM + "Montgomery-County-CXR-Set/MontgomerySet/CXR_png/",
 }
-NIH_IMAGES = "https://nihcc.box.com/shared/static/vfk49d74nhbxq3nqjg0900w5nvkorp5c.gz"
+# NIH ChestX-ray14 archives 1-4 (about 5,000 films each), from NIH's batch_download_zips.py.
+NIH_ARCHIVES = [
+    "https://nihcc.box.com/shared/static/vfk49d74nhbxq3nqjg0900w5nvkorp5c.gz",
+    "https://nihcc.box.com/shared/static/i28rlmbvmfjbl8p2n3ril0pptcmcu9d1.gz",
+    "https://nihcc.box.com/shared/static/f1t00wrtdk94satdfb9olcolqx20z2jp.gz",
+    "https://nihcc.box.com/shared/static/0aowwzs5lhjrceb3qp67ahp0rd1l1etg.gz",
+]
 NIH_LABELS = "https://nihcc.app.box.com/index.php?rm=box_download_shared_file&vanity_name=ChestXray-NIHCC&file_id=f_219760887468"
 UA = {"User-Agent": "radkit-dataset-fetch/1.0"}
 
@@ -101,21 +107,22 @@ def nih(limit=3000):
     if have >= limit:
         print(f"nih: {have} images already")
         return
-    print("nih: downloading archive 1 (about 2 GB)…", flush=True)
-    req = urllib.request.Request(NIH_IMAGES, headers=UA)
-    with urllib.request.urlopen(req, timeout=600) as r, tarfile.open(fileobj=r, mode="r|gz") as tar:
-        n = 0
-        for m in tar:
-            if not m.name.endswith(".png"):
-                continue
-            out = os.path.join(d, os.path.basename(m.name))
-            if not os.path.exists(out):
-                shrink_save(tar.extractfile(m).read(), out)
-            n += 1
-            if n % 500 == 0:
-                print(f"  nih {n}", flush=True)
-            if n >= limit:
-                break
+    n = 0
+    for k, url in enumerate(NIH_ARCHIVES):
+        print(f"nih: archive {k + 1} (about 2-4 GB, streamed)", flush=True)
+        req = urllib.request.Request(url, headers=UA)
+        with urllib.request.urlopen(req, timeout=600) as r, tarfile.open(fileobj=r, mode="r|gz") as tar:
+            for m in tar:
+                if not m.name.endswith(".png"):
+                    continue
+                out = os.path.join(d, os.path.basename(m.name))
+                if not os.path.exists(out):
+                    shrink_save(tar.extractfile(m).read(), out)
+                n += 1
+                if n % 500 == 0:
+                    print(f"  nih {n}", flush=True)
+                if n >= limit:
+                    return
 
 
 if __name__ == "__main__":

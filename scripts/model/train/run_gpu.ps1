@@ -1,0 +1,65 @@
+<#
+GPU pipeline for Windows + NVIDIA, run over SSH. Everything stays inside one work folder (default: the folder
+that contains this RADKIT copy), so deleting that folder removes it all:
+  tools\uv.exe, python\ (private Python), venv\, cache\, tmp\, data\ (datasets), xrv\ (original weights).
+
+  powershell -NoProfile -ExecutionPolicy Bypass -File RADKIT\scripts\model\train\run_gpu.ps1 -Stage all
+
+Stages: setup, download, robust, score, all. Outputs land in RADKIT\public\models and RADKIT\docs.
+#>
+param(
+  [ValidateSet('setup', 'download', 'robust', 'score', 'all')] [string]$Stage = 'all',
+  [int]$NihLimit = 20000,
+  [int]$Epochs = 4
+)
+$ErrorActionPreference = 'Stop'
+$Repo = (Resolve-Path "$PSScriptRoot\..\..\..").Path
+$Work = Split-Path $Repo -Parent
+foreach ($d in 'tools', 'python', 'cache', 'tmp', 'data', 'xrv') { New-Item -Force -ItemType Directory "$Work\$d" | Out-Null }
+$env:UV_CACHE_DIR = "$Work\cache\uv"
+$env:UV_PYTHON_INSTALL_DIR = "$Work\python"
+$env:UV_NO_CONFIG = '1'
+$env:PIP_CACHE_DIR = "$Work\cache\pip"
+$env:TORCH_HOME = "$Work\cache\torch"
+$env:XRV_CACHE = "$Work\xrv\"
+$env:RADKIT_DATA = "$Work\data"
+$env:TEMP = "$Work\tmp"; $env:TMP = "$Work\tmp"
+$env:PYTHONUTF8 = '1'
+$uv = "$Work\tools\uv.exe"
+$py = "$Work\venv\Scripts\python.exe"
+$train = "$Repo\scripts\model\train"
+
+function Setup {
+  if (-not (Test-Path $uv)) {
+    Write-Host 'Downloading uv (one exe) into tools\'
+    Invoke-WebRequest 'https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-pc-windows-msvc.zip' -OutFile "$Work\tmp\uv.zip"
+    Expand-Archive -Force "$Work\tmp\uv.zip" "$Work\tools"
+  }
+  if (-not (Test-Path $py)) { & $uv venv --python 3.12 "$Work\venv" }
+  & $uv pip install --python $py --index-url https://download.pytorch.org/whl/cu128 torch torchvision
+  & $uv pip install --python $py torchxrayvision onnx onnxruntime numpy pillow scikit-learn scikit-image
+  & $py -c "import torch; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')"
+}
+function Download {
+  $env:NLM_CERT_WORKAROUND = '1'   # approved by the owner: pinned to NLM's *.nlm.nih.gov certificate, see download.py
+  $env:NIH_LIMIT = "$NihLimit"
+  & $py "$train\download.py"; if ($LASTEXITCODE) { throw 'download failed' }
+}
+function Robust {
+  & $py "$train\train_robust.py" --model dense --epochs $Epochs; if ($LASTEXITCODE) { throw 'dense training failed' }
+  & $py "$train\train_robust.py" --model res --epochs $Epochs; if ($LASTEXITCODE) { throw 'res training failed' }
+}
+function Score {
+  # Score with the robust models when they were kept, else with the originals; then train TB head + check.
+  if (Test-Path "$Repo\public\models\xrv-densenet121-robust.v1.onnx") { $env:DENSE_FILE = 'xrv-densenet121-robust.v1.onnx' }
+  if (Test-Path "$Repo\public\models\xrv-resnet50-512-robust.v1.onnx") { $env:RES_FILE = 'xrv-resnet50-512-robust.v1.onnx' }
+  & $py "$train\extract.py"; if ($LASTEXITCODE) { throw 'extract failed' }
+  & $py "$train\fit.py"; if ($LASTEXITCODE) { throw 'fit failed' }
+}
+switch ($Stage) {
+  'setup' { Setup }
+  'download' { Download }
+  'robust' { Robust }
+  'score' { Score }
+  'all' { Setup; Download; Robust; Score }
+}
