@@ -1,7 +1,7 @@
 import { CircleSlash, Clock, LogOut, RefreshCw, RotateCcw, ShieldAlert, WifiOff } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { LangSwitch, ThemeButton } from '../components/Layout';
+import { Credit, LangSwitch, ThemeButton } from '../components/Chrome';
 import { Logo } from '../components/Logo';
 import { useT, type UiKey } from '../i18n';
 import { useAccess } from './AccessProvider';
@@ -21,11 +21,13 @@ export function GateShell({ children }: { children: ReactNode }) {
         <ThemeButton />
       </header>
       <div className="gate-body">{children}</div>
+      <Credit />
     </div>
   );
 }
 
-function Splash() {
+/** Full-screen splash, also shown while the protected part of the app loads. */
+export function Splash() {
   return (
     <div className="gate-splash" aria-busy="true">
       <Logo size={56} />

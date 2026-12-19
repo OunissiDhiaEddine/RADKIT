@@ -181,6 +181,18 @@ const ui = {
   you: { fr: 'vous', en: 'you' },
   adminBadge: { fr: 'Admin', en: 'Admin' },
   refresh: { fr: 'Actualiser', en: 'Refresh' },
+  rightsReserved: { fr: 'Tous droits réservés', en: 'All rights reserved' },
+  licences: { fr: 'Licences tierces', en: 'Third-party licences' },
+  copyNotice: {
+    fr: 'Toute copie, redistribution ou remise en ligne sans autorisation écrite est interdite.',
+    en: 'Copying, redistributing or re-hosting it without written permission is prohibited.'
+  },
+  loadFailedTitle: { fr: 'Chargement impossible', en: 'Could not load RADKIT' },
+  loadFailedText: {
+    fr: 'Une partie de l’application n’a pas pu être téléchargée. Vérifiez la connexion puis rechargez.',
+    en: 'Part of the app could not be downloaded. Check the connection, then reload.'
+  },
+  reloadApp: { fr: 'Recharger', en: 'Reload' },
   offlineCached: {
     fr: 'Hors connexion : dernier statut connu affiché.',
     en: 'Offline: showing the last known status.'

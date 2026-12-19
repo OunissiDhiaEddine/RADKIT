@@ -2617,3 +2617,21 @@ main {
     animation: none;
   }
 }
+
+/* Author credit (components/Chrome.tsx) */
+.credit {
+  margin: 40px auto 0;
+  padding: 0 16px;
+  text-align: center;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+.credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.gate .credit {
+  margin: 0 auto calc(16px + env(safe-area-inset-bottom));
+}

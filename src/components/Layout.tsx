@@ -1,45 +1,13 @@
-import { Camera, House, Moon, PenLine, ScanSearch, Settings, ShieldCheck, Sun } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Camera, House, PenLine, ScanSearch, Settings, ShieldCheck } from 'lucide-react';
+import { useEffect, type ReactNode } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
-import { useLang, useT } from '../i18n';
+import { useT } from '../i18n';
 import { applyTheme, getThemePref } from '../lib/store';
 import { useAccess } from '../access/AccessProvider';
 import { usePendingCount } from '../pages/Admin';
+import { Credit, LangSwitch, ThemeButton } from './Chrome';
 import { Logo } from './Logo';
 import { UpdatePrompt } from './UpdatePrompt';
-
-export function LangSwitch() {
-  const { lang, setLang } = useLang();
-  return (
-    <div className="seg" role="group" aria-label="Language">
-      <button aria-pressed={lang === 'fr'} onClick={() => setLang('fr')}>
-        FR
-      </button>
-      <button aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
-        EN
-      </button>
-    </div>
-  );
-}
-
-export function ThemeButton() {
-  const tr = useT();
-  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
-  return (
-    <button
-      className="icon-btn"
-      aria-label={tr('theme')}
-      title={tr('theme')}
-      onClick={() => {
-        const next = dark ? 'light' : 'dark';
-        applyTheme(next);
-        setDark(!dark);
-      }}
-    >
-      {dark ? <Sun /> : <Moon />}
-    </button>
-  );
-}
 
 export function Layout({ children }: { children: ReactNode }) {
   const tr = useT();
@@ -92,7 +60,10 @@ export function Layout({ children }: { children: ReactNode }) {
           </Link>
         </div>
       </header>
-      <main>{children}</main>
+      <main>
+        {children}
+        <Credit />
+      </main>
       <nav className="tabbar" aria-label="Main">
         {nav.map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end}>

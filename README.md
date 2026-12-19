@@ -24,13 +24,13 @@ RADKIT is private to a small team.
 - **The administrator** signs in with an email and password at `/admin`, an address the app never shows to co-workers, and approves, declines, revokes or deletes requests there.
 - Requests are stored in Supabase (free plan) and protected by database rules. Without the Supabase settings the app stays locked.
 
-Setup and administration: [docs/ACCESS.md](docs/ACCESS.md).
+Setup and administration: [docs/ACCESS.md](docs/ACCESS.md). How the app, the 3D data and the models are protected from copying: [docs/PROTECTION.md](docs/PROTECTION.md).
 
 ## Incidence finder
 
 - 74 projections across 19 body parts (chest, ribs and sternum, abdomen, shoulder, arm, elbow, forearm, wrist, hand, pelvis/hip, thigh, knee, leg, ankle, foot, cervical, thoracic and lumbar spine, skull and face), including French eponyms (Blondeau, Hirtz, Lamy, Lequesne, Schuss, Lauenstein, Worms, Béclère…).
 - Pick a region on an interactive 3D body (`src/three/picker.ts`): the camera glides to it and its projections slide in. The flat body map stays as a fallback when WebGL is missing.
-- Every plate is a 3D scene (`src/three/scenes`) on one CC0 human model, pre-rendered to WebP (`public/plates`); each projection can also be opened in an interactive 3D viewer.
+- Every plate is a 3D scene (`src/three/scenes`) on one CC0 human model, pre-rendered to WebP (`public/plates`, private, not committed); each projection can also be opened in an interactive 3D viewer.
 - Search accepts French and English names and eponyms, without accents (e.g. `blondeau`, `waters`, `scapho`, `profil genou`).
 - Favourites and recently viewed projections are stored on the device.
 
@@ -74,7 +74,7 @@ npm run check:handwriting    # runs sample requests through the request matcher
 node scripts/icons.cjs       # regenerates the PWA icons (needs Playwright)
 ```
 
-`dev` and `build` first copy the OCR engine from `node_modules` into `public/ocr` (not committed).
+`dev` and `build` first download the private assets (3D plates into `public/plates`, the body mesh into `src/three/body.bin`, the AI models into `public/models`) with `scripts/fetch-assets.mjs`, then copy the OCR engine from `node_modules` into `public/ocr`. None of these are committed. The assets come from a private repository and need `ASSETS_GITHUB_TOKEN`; without it the app builds only for its author. See [docs/PROTECTION.md](docs/PROTECTION.md).
 
 ## Deploy on Vercel
 
@@ -111,15 +111,17 @@ src/
   lib/              search, local storage (favourites, recent, theme), Supabase client
   pages/            Home, Finder, PartPage, Detail, Camera, Handwriting, Settings, Admin, NotFound
   i18n.tsx          language provider and UI strings
-public/models/      AI models (ONNX), downloaded by the app on first use
+public/models/      AI models (ONNX, private, not committed), downloaded by the app on first use
 scripts/            content and matcher checks, OCR asset copy, icons
   model/            model export and training
   handwriting-eval/ end-to-end test of the request reader
 supabase/schema.sql database tables, security rules and admin functions
 api/keepalive.js    daily cron that keeps the free Supabase project awake
+api/unlock.js       gives approved users the signed cookie that unlocks the protected files
+middleware.js       refuses the protected files (app code, 3D data, plates, models) without that cookie
 docs/               access setup, request reader, roadmap
 ```
 
 ## Licence
 
-[GNU GPL v3](LICENSE). The AI models and some of the datasets behind them have their own terms, described in the sections above.
+© 2026 Dhia Eddine Ounissi. **All rights reserved.** RADKIT is source-available, not open source: you can read and study the code, but you may not deploy, host or redistribute it without written permission. The rendered 3D plates, the 3D body mesh and the AI model weights are private and not in this repository. See [LICENSE](LICENSE). Third-party components keep their own licences, listed in [public/licenses.txt](public/licenses.txt) and served by the app at `/licenses.txt`.

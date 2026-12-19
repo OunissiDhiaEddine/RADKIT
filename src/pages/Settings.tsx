@@ -2,7 +2,8 @@ import { LogOut, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccess } from '../access/AccessProvider';
-import { LangSwitch } from '../components/Layout';
+import { LangSwitch } from '../components/Chrome';
+import { AUTHOR, YEAR } from '../lib/origin';
 import { useT } from '../i18n';
 import { applyTheme, getThemePref, type ThemePref } from '../lib/store';
 
@@ -67,6 +68,12 @@ export function Settings() {
           <div>
             <h2>{tr('about')}</h2>
             <p>{tr('aboutText')}</p>
+            <p>
+              © {YEAR} {AUTHOR}. {tr('rightsReserved')}. {tr('copyNotice')}{' '}
+              <a href="/licenses.txt" target="_blank" rel="noopener">
+                {tr('licences')}
+              </a>
+            </p>
             <p>
               {tr('version')} {__APP_VERSION__}
             </p>
