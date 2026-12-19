@@ -49,7 +49,6 @@
   --fig-text: #2f4b5a;
   --fig-base: #0e8fa8;
   --fig-surface: #e6edf1;
-  --fig-detail: #6d8695;
   color-scheme: light;
 }
 
@@ -98,7 +97,6 @@
   --fig-text: #c2d4dc;
   --fig-base: #4fd0e8;
   --fig-surface: #182b35;
-  --fig-detail: #8fb0c0;
   color-scheme: dark;
 }
 
@@ -557,11 +555,6 @@ main {
   height: auto;
   display: block;
 }
-.bodymap .bm-body {
-  fill: var(--fig-near);
-  stroke: var(--fig-near-line);
-  stroke-width: 1.2;
-}
 .bodymap .hot {
   cursor: pointer;
 }
@@ -589,12 +582,6 @@ main {
 }
 .bodymap .hot.on text {
   fill: var(--accent-strong);
-}
-.bodymap-caption {
-  font-size: 12px;
-  color: var(--text-3);
-  text-align: center;
-  margin-top: 4px;
 }
 .region + .region {
   margin-top: 18px;
@@ -1002,29 +989,7 @@ main {
   font-size: 14px;
 }
 
-/* ───────────────────────── Beta / settings ───────────────────────── */
-.beta-page {
-  padding: 28px 22px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-.beta-page .tool-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: 18px;
-}
-.beta-page .tool-icon svg {
-  width: 30px;
-  height: 30px;
-}
-.beta-page p {
-  max-width: 52ch;
-  margin: 0;
-  color: var(--text-2);
-}
+/* ───────────────────────── Settings ───────────────────────── */
 .settings {
   display: grid;
   gap: 12px;
@@ -1992,30 +1957,9 @@ main {
 .btn.danger-outline:hover {
   background: color-mix(in srgb, var(--cr) 8%, transparent);
 }
-.link-btn {
-  border: 0;
-  background: none;
-  color: var(--accent-strong);
-  font-size: 14px;
-  font-weight: 500;
-  padding: 6px;
-  align-self: center;
-}
-.link-btn:hover {
-  text-decoration: underline;
-}
 .form {
   display: grid;
   gap: 14px;
-}
-.form-row {
-  display: grid;
-  gap: 14px;
-}
-@media (min-width: 560px) {
-  .form-row {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 .field {
   display: grid;
@@ -2031,9 +1975,7 @@ main {
   font-size: 12px;
   color: var(--text-3);
 }
-.field input,
-.field select,
-.field textarea {
+.field input {
   width: 100%;
   font: inherit;
   font-size: 16px; /* no zoom on iOS */
@@ -2043,24 +1985,7 @@ main {
   background: var(--surface);
   color: var(--text);
 }
-.field textarea {
-  resize: vertical;
-  min-height: 76px;
-}
-.field select {
-  appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, var(--text-3) 50%),
-    linear-gradient(135deg, var(--text-3) 50%, transparent 50%);
-  background-position:
-    calc(100% - 17px) 52%,
-    calc(100% - 12px) 52%;
-  background-size: 5px 5px;
-  background-repeat: no-repeat;
-  padding-right: 32px;
-}
-.field input:focus,
-.field select:focus,
-.field textarea:focus {
+.field input:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
@@ -2073,24 +1998,6 @@ main {
   color: var(--cr);
   background: color-mix(in srgb, var(--cr) 9%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--cr) 30%, var(--border));
-}
-.form-ok {
-  margin: 0 0 14px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 14px;
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-}
-.form-ok svg {
-  flex: none;
-  margin-top: 1px;
-}
-.form > .form-ok {
-  margin: 0;
 }
 
 /* ───────────────────────── Access gate ───────────────────────── */
