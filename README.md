@@ -24,7 +24,7 @@ RADKIT is private to a small team.
 - **The administrator** signs in with an email and password at `/admin`, an address the app never shows to co-workers, and approves, declines, revokes or deletes requests there.
 - Requests are stored in Supabase (free plan) and protected by database rules. Without the Supabase settings the app stays locked.
 
-Setup and administration: [docs/ACCESS.md](docs/ACCESS.md).
+Setup and administration: [docs/ACCESS.md](docs/ACCESS.md). How the app, the 3D data and the models are protected from copying: [docs/PROTECTION.md](docs/PROTECTION.md).
 
 ## Incidence finder
 
@@ -117,9 +117,11 @@ scripts/            content and matcher checks, OCR asset copy, icons
   handwriting-eval/ end-to-end test of the request reader
 supabase/schema.sql database tables, security rules and admin functions
 api/keepalive.js    daily cron that keeps the free Supabase project awake
+api/unlock.js       gives approved users the signed cookie that unlocks the protected files
+middleware.js       refuses the protected files (app code, 3D data, plates, models) without that cookie
 docs/               access setup, request reader, roadmap
 ```
 
 ## Licence
 
-[GNU GPL v3](LICENSE). The AI models and some of the datasets behind them have their own terms, described in the sections above.
+© 2026 Dhia Eddine Ounissi. **All rights reserved.** RADKIT is proprietary: no part of it may be copied, deployed, hosted or redistributed without written permission. See [LICENSE](LICENSE). Third-party components keep their own licences, listed in [public/licenses.txt](public/licenses.txt) and served by the app at `/licenses.txt`.
