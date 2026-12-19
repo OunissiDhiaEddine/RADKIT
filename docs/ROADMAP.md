@@ -29,6 +29,9 @@ Goal: photograph a radiograph (screen or film) and get (1) acquisition/display g
 
 Goal: photograph the doctor's request and propose the matching projection(s).
 
-1. On-device handwriting OCR (TrOCR-small via ONNX/transformers.js, with Tesseract.js as a fallback for printed text).
-2. A matching layer tuned to radiology requests: abbreviations and shorthand (`F+P`, `F/P`, `Rx`, `ASP`, `DFP`, `bilat`, `G/D`), French and English eponyms, fuzzy matching against the incidence catalogue, then one-tap open of the matching incidence(s).
-3. Improve with consented, anonymised sample requests; nothing leaves the device by default.
+**Status (beta, shipped):** photo import with rotation and crop, Tesseract.js to find the lines, a TrOCR-small model fine-tuned for French handwriting and exam requests to read them, and a matcher tuned to radiology requests (shorthand, sides, French and English eponyms) that links to the matching incidences. Everything runs on the device. Details and measurements: [HANDWRITING.md](HANDWRITING.md).
+
+**Next for phase 3:**
+- Measure and fine-tune on real, consented and anonymised request photos (the end-to-end results so far are on synthetic handwriting).
+- Find handwritten lines that Tesseract misses.
+- Cover more regions as the incidence catalogue grows.
