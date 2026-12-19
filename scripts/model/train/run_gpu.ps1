@@ -5,12 +5,13 @@ that contains this RADKIT copy), so deleting that folder removes it all:
 
   powershell -NoProfile -ExecutionPolicy Bypass -File RADKIT\scripts\model\train\run_gpu.ps1 -Stage all
 
-Stages: setup, download, robust, score, all. Outputs land in RADKIT\public\models and RADKIT\docs.
+Stages: setup, download, robust, score, train (robust then score), all. Outputs land in RADKIT\public\models and RADKIT\docs.
 -Detach starts the stage as its own process on this PC and returns at once, so it keeps running when the SSH
 connection drops; its output goes to logs\<stage>.log. Training saves after every epoch and resumes when re-run.
+Progress window with pause / resume on the PC: double-click "RADKIT training.cmd" in the work folder.
 #>
 param(
-  [ValidateSet('setup', 'download', 'robust', 'score', 'all')] [string]$Stage = 'all',
+  [ValidateSet('setup', 'download', 'robust', 'score', 'train', 'all')] [string]$Stage = 'all',
   [int]$NihLimit = 120000,
   [int]$Epochs = 4,
   [switch]$Detach
@@ -26,13 +27,22 @@ $env:PIP_CACHE_DIR = "$Work\cache\pip"
 $env:TORCH_HOME = "$Work\cache\torch"
 $env:XRV_CACHE = "$Work\xrv\"
 $env:RADKIT_DATA = "$Work\data"
+$env:RADKIT_LOGS = "$Work\logs"
 $env:TEMP = "$Work\tmp"; $env:TMP = "$Work\tmp"
 $env:PYTHONUTF8 = '1'
 $env:PYTHONUNBUFFERED = '1'
+# One-click launcher for the progress window, kept in the work folder (removed with it).
+Set-Content -Encoding ASCII "$Work\RADKIT training.cmd" "@powershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0RADKIT\scripts\model\train\control.ps1`""
+function Say($phase, $extra = @{}) {
+  $o = @{ phase = $phase; updated = [double][DateTimeOffset]::UtcNow.ToUnixTimeSeconds() } + $extra
+  $o | ConvertTo-Json -Compress | Set-Content -Encoding UTF8 "$Work\logs\status.json"
+}
 if ($Detach) {
+  Remove-Item -Force -ErrorAction SilentlyContinue "$Work\logs\PAUSE"
   # Win32_Process.Create runs outside the SSH session, so the job survives a disconnect.
-  $log = "$Work\logs\$Stage.log"
-  $cmd = "cmd.exe /c powershell -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Stage $Stage -NihLimit $NihLimit -Epochs $Epochs > `"$log`" 2>&1"
+  $log = "$Work\logs\$Stage.log"   # appended across relaunches
+  Add-Content $log "`r`n===== $(Get-Date -Format s) start $Stage ====="
+  $cmd = "cmd.exe /c powershell -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Stage $Stage -NihLimit $NihLimit -Epochs $Epochs >> `"$log`" 2>&1"
   $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd; CurrentDirectory = $Work }
   if ($r.ReturnValue) { throw "could not start ($($r.ReturnValue))" }
   Write-Host "started $Stage as process $($r.ProcessId); log: $log"
@@ -59,20 +69,26 @@ function Download {
   & $py "$train\download.py"; if ($LASTEXITCODE) { throw 'download failed' }
 }
 function Robust {
-  & $py "$train\train_robust.py" --model dense --epochs $Epochs; if ($LASTEXITCODE) { throw 'dense training failed' }
-  & $py "$train\train_robust.py" --model res --epochs $Epochs; if ($LASTEXITCODE) { throw 'res training failed' }
+  foreach ($m in 'dense', 'res') {
+    & $py "$train\train_robust.py" --model $m --epochs $Epochs
+    if ($LASTEXITCODE -eq 3) { Write-Host 'paused'; exit 3 }   # progress saved; resume picks it up
+    if ($LASTEXITCODE) { throw "$m training failed" }
+  }
 }
 function Score {
+  Say 'scoring: TB detector and chest X-ray check (about 20 min, cannot pause)'
   # Score with the robust models when they were kept, else with the originals; then train TB head + check.
   if (Test-Path "$Repo\public\models\xrv-densenet121-robust.v1.onnx") { $env:DENSE_FILE = 'xrv-densenet121-robust.v1.onnx' }
   if (Test-Path "$Repo\public\models\xrv-resnet50-512-robust.v1.onnx") { $env:RES_FILE = 'xrv-resnet50-512-robust.v1.onnx' }
   & $py "$train\extract.py"; if ($LASTEXITCODE) { throw 'extract failed' }
   & $py "$train\fit.py"; if ($LASTEXITCODE) { throw 'fit failed' }
 }
+trap { Say 'error' @{ error = "$_" }; break }
 switch ($Stage) {
   'setup' { Setup }
   'download' { Download }
   'robust' { Robust }
   'score' { Score }
+  'train' { Robust; Score; Say 'finished' }
   'all' { Setup; Download; Robust; Score }
 }

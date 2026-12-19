@@ -15,6 +15,7 @@ Progress is saved after every epoch in DATA/ckpt_<model>.<recipe>.pt; running th
 import argparse
 import csv
 import datetime as dt
+import json
 import os
 import random
 import sys
@@ -181,6 +182,23 @@ def trained_lung(m, kind):
     return [LABELS.index(L) for L in LUNG if live[LABELS.index(L)]]
 
 
+LOGS = os.environ.get("RADKIT_LOGS", DATA)
+PAUSE = os.path.join(LOGS, "PAUSE")  # control.ps1 creates it; training saves and stops at the next step
+PAUSED_EXIT = 3
+
+
+def status(**kw):
+    """Live progress for control.ps1 (the PC's progress window)."""
+    path = os.path.join(LOGS, "status.json")
+    kw["updated"] = time.time()
+    clean = lambda v: (None if isinstance(v, float) and v != v else  # noqa: E731  (NaN is not valid JSON)
+                       {k: clean(x) for k, x in v.items()} if isinstance(v, dict) else
+                       [clean(x) for x in v] if isinstance(v, list) else v)
+    with open(path + ".tmp", "w") as f:
+        json.dump(clean(kw), f)
+    os.replace(path + ".tmp", path)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=["dense", "res"], default="dense")
@@ -221,11 +239,12 @@ def main():
 
     # Only the training loader keeps its workers alive; the evaluation loaders start a few and release them, so
     # no more than `workers` loader processes exist at once (a 16 GB PC ran out of memory with 3 x 6 kept alive).
-    def dl(items, tr, sd=0):
+    def dl(items, tr, sd=0, order=None):
         n = a.workers if tr else min(2, a.workers)
-        return DataLoader(Films(items, cache, size, tr, sd), batch_size=batch, shuffle=tr, num_workers=n,
-                          pin_memory=True, drop_last=tr, persistent_workers=tr and n > 0)
-    train_dl, val_dl, tb_dl = dl(train, True), dl(val, False, 1), dl(tb_items, False, 2)
+        return DataLoader(Films(items, cache, size, tr, sd), batch_size=batch, sampler=order, num_workers=n,
+                          pin_memory=True, drop_last=tr)
+    val_dl, tb_dl = dl(val, False, 1), dl(tb_items, False, 2)
+    per_epoch = len(train) // batch
 
     teacher = load_model(kind).to(dev).eval()
     for p in teacher.parameters():
@@ -236,7 +255,14 @@ def main():
     lung = trained_lung(teacher, kind)
     print("abnormal score uses", [LABELS[j] for j in lung])
 
+    st = {"model": kind, "epochs": a.epochs, "steps": per_epoch, "epoch": 0, "step": 0, "rows": []}
+
+    def show(phase, **kw):
+        st.update(kw, phase=phase)
+        status(**st)
+
     def evaluate(m, tag):
+        show(f"testing {tag}")
         r = {}
         for which in ("clean", "photo"):
             r[f"nih_{which}"], _ = mean_auc(predict(m, kind, val_dl, dev, which), Yv)
@@ -245,10 +271,10 @@ def main():
         return r
 
     opt = torch.optim.AdamW(student.parameters(), lr=a.lr, weight_decay=1e-4)
-    steps = a.epochs * len(train_dl)
+    steps = a.epochs * per_epoch
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps, pct_start=0.1)
     scaler = torch.amp.GradScaler(enabled=dev.type == "cuda")
-    best, best_r, hist, start = None, None, [], 0
+    best, best_r, hist, start, skip, tot = None, None, [], 0, 0, 0.0
     # Recipe tag: a checkpoint is only resumed by the same settings.
     recipe = f"e{a.epochs}-lr{a.lr:g}-lw{a.label_weight:g}-cs{a.clean_share:g}-b{batch}-n{len(train)}"
     ckpt = os.path.join(DATA, f"ckpt_{kind}.{recipe}.pt")
@@ -260,16 +286,42 @@ def main():
         scaler.load_state_dict(c["scaler"])
         torch.set_rng_state(c["rng"])
         base, hist, best_r, best, start = c["base"], c["hist"], c["best_r"], c["best"], c["epoch"]
-        print(f"resumed {os.path.basename(ckpt)} after epoch {start}", flush=True)
+        skip, tot = c.get("step", 0), c.get("loss_sum", 0.0)
+        print(f"resumed {os.path.basename(ckpt)} at epoch {start + 1} step {skip}", flush=True)
     else:
-        base = evaluate(teacher, "teacher")
-    for ep in range(start, a.epochs):
+        base = evaluate(teacher, "original model")
+    st["rows"] = [{"name": "original", **base}] + [{"name": f"round {i + 1}", **r} for i, r in enumerate(hist)]
+
+    def save(ep_done, step, loss_sum):
+        torch.save({"student": student.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                    "scaler": scaler.state_dict(), "rng": torch.get_rng_state(), "base": base, "hist": hist,
+                    "best_r": best_r, "best": best, "epoch": ep_done, "step": step, "loss_sum": loss_sum},
+                   ckpt + ".tmp")
+        os.replace(ckpt + ".tmp", ckpt)
+
+    def train_mode():
+        # Batch-norm statistics stay the original multi-hospital ones; only the weights adapt.
         student.train()
-        t0, tot = time.time(), 0.0
-        for i, (clean, photo, y, mask) in enumerate(train_dl):
+        for mod in student.modules():
+            if isinstance(mod, torch.nn.modules.batchnorm._BatchNorm):
+                mod.eval()
+
+    for ep in range(start, a.epochs):
+        train_mode()
+        # Same order for an epoch whatever the resume point, so a paused epoch continues where it stopped.
+        order = torch.randperm(len(train), generator=torch.Generator().manual_seed(1000 + ep))[:per_epoch * batch]
+        train_dl = dl(train, True, order=order[skip * batch:].tolist())
+        t0 = time.time()
+        for j, (clean, photo, y, mask) in enumerate(train_dl):
+            i = skip + j
+            if os.path.exists(PAUSE):
+                save(ep, i, tot)
+                show("paused", epoch=ep + 1, step=i)
+                print(f"paused at epoch {ep + 1} step {i}; saved", flush=True)
+                sys.exit(PAUSED_EXIT)
             clean, photo, y, mask = (t.to(dev, non_blocking=True) for t in (clean, photo, y, mask))
-            show = torch.rand(clean.shape[0], 1, 1, 1, device=dev) < a.clean_share
-            inp = torch.where(show, clean, photo)
+            as_clean = torch.rand(clean.shape[0], 1, 1, 1, device=dev) < a.clean_share
+            inp = torch.where(as_clean, clean, photo)
             with torch.autocast(dev.type, dtype=torch.float16, enabled=dev.type == "cuda"):
                 with torch.no_grad():
                     soft = torch.sigmoid(logits(teacher, kind, clean))
@@ -284,10 +336,18 @@ def main():
             scaler.update()
             sched.step()
             tot += loss.item()
+            if (i + 1) % 1000 == 0:  # crash safety: at most ~1000 steps are lost
+                save(ep, i + 1, tot)
+            if j % 20 == 0:
+                rate = (time.time() - t0) / (j + 1)
+                show("training", epoch=ep + 1, step=i + 1, loss=tot / (i + 1), sec_per_step=rate)
             if i % 100 == 0:
-                print(f"ep {ep} step {i}/{len(train_dl)} loss {tot / (i + 1):.4f} {time.time() - t0:.0f}s", flush=True)
+                print(f"ep {ep} step {i}/{per_epoch} loss {tot / (i + 1):.4f} {time.time() - t0:.0f}s", flush=True)
+        skip, tot = 0, 0.0
+        del train_dl
         r = evaluate(student, f"student ep{ep}")
         hist.append(r)
+        st["rows"].append({"name": f"round {ep + 1}", **r})
         ok = r["nih_clean"] >= base["nih_clean"] - 0.005 and r["tb_clean"] >= base["tb_clean"] - 0.01
         if ok and (best_r is None or r["nih_photo"] > best_r["nih_photo"]):
             best_r = r
@@ -295,10 +355,7 @@ def main():
         # Save after every epoch (the weights of each epoch too), so a stopped run resumes and no epoch is lost.
         torch.save({k: v.detach().cpu() for k, v in student.state_dict().items()},
                    os.path.join(DATA, f"{kind}.{recipe}.ep{ep + 1}.pt"))
-        torch.save({"student": student.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
-                    "scaler": scaler.state_dict(), "rng": torch.get_rng_state(), "base": base, "hist": hist,
-                    "best_r": best_r, "best": best, "epoch": ep + 1}, ckpt + ".tmp")
-        os.replace(ckpt + ".tmp", ckpt)
+        save(ep + 1, 0, 0.0)
         print(f"saved epoch {ep + 1}", flush=True)
 
     keep = best_r is not None and best_r["nih_photo"] > base["nih_photo"] + 0.005
@@ -336,6 +393,7 @@ def main():
     with open(out, "w") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))
+    show("done", kept=bool(keep))
 
 
 if __name__ == "__main__":
