@@ -9,8 +9,6 @@ export function useL() {
   return (fr: string, en: string) => (lang === 'fr' ? fr : en);
 }
 
-export const CR_LABEL = { fr: 'RD', en: 'CR' };
-
 /** Standard captions. */
 export function useCaps() {
   const l = useL();

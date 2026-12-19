@@ -2,21 +2,29 @@
 
 **La boîte à outils du manipulateur radio · The radiology technician's toolkit.**
 
-RADKIT is a Progressive Web App for radiographers. It installs on phones and computers and works offline, in French and English.
+RADKIT is a Progressive Web App for radiographers. It installs on phones and computers and works offline, in French and English. The AI tools run on the device: photos are never uploaded.
+
+**Live app:** [radkit.vercel.app](https://radkit.vercel.app) (access on approval, see [Access](#access))
 
 ## Modules
 
-| Module | Status |
-| --- | --- |
-| **Incidence finder**: body part → projection → positioning plates, step-by-step positioning, central ray, collimation, indicative exposure factors, image quality criteria and what the doctor is looking for | ✅ Phase 1 |
-| **Diagnosis camera**: photograph a film, get contrast/adjustment guidance and an on-device AI reading | 🧪 Phase 2 (beta) |
-| **Request reader**: reads the doctor's handwriting to find the requested projection | 🧪 Phase 3 (beta) |
+| Module | Address | Status |
+| --- | --- | --- |
+| **Incidence finder**: body part → projection → positioning plates, step-by-step positioning, central ray, collimation, indicative exposure factors, image quality criteria and what the doctor is looking for | `/incidences` | ✅ Available |
+| **Diagnosis camera**: photograph a film, get contrast/adjustment guidance and an on-device AI reading | `/camera` | 🧪 Beta |
+| **Request reader**: photograph the doctor's handwritten request and open the projections it asks for | `/handwriting` | 🧪 Beta |
 
-See [docs/ROADMAP.md](docs/ROADMAP.md).
+What comes next: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Access
 
-RADKIT is invite-only during its launch: visitors request access, and the administrator approves, declines or revokes users from the **Admin** dashboard. Accounts are handled by Supabase (free plan). Setup and administration: [docs/ACCESS.md](docs/ACCESS.md).
+RADKIT is private to a small team.
+
+- **Co-workers** type their name and tap **Request access**. No email, no password. Once approved, the app opens on that device without asking again.
+- **The administrator** signs in with an email and password at `/admin`, an address the app never shows to co-workers, and approves, declines, revokes or deletes requests there.
+- Requests are stored in Supabase (free plan) and protected by database rules. Without the Supabase settings the app stays locked.
+
+Setup and administration: [docs/ACCESS.md](docs/ACCESS.md).
 
 ## Incidence finder
 
@@ -35,11 +43,20 @@ Exposure values are indicative for an average adult on a digital detector. They 
 - The model (14.5 MB) and runtime (≈3.9 MB gzipped) download only when Analyse is first used, then stay cached for offline use. No image leaves the device.
 - Clearly labelled beta and not a medical diagnosis. Some of the datasets behind the weights (CheXpert, MIMIC-CXR) are licensed for research only: review this before any commercial use.
 
+## Request reader (beta)
+
+- Take or import a photo of the request, rotate it and crop to the handwritten lines. The request can also be typed, and the text that was read stays editable.
+- Tesseract (WebAssembly, French + English) finds the lines, then a TrOCR-small model fine-tuned for French handwriting and exam requests re-reads the ones it is unsure of.
+- The text is matched to the catalogue: body parts, views, sides, eponyms and usual shorthand (`F+P`, `3/4`, `D/G`…). Requests for another modality, or for a region RADKIT does not cover yet, are flagged.
+- About 70 MB download on first use, then available offline. The photo never leaves the device.
+- The end-to-end tests so far use synthetic handwriting, so always compare with the original request. How it works, training, test results and model licences: [docs/HANDWRITING.md](docs/HANDWRITING.md).
+
 ## Stack
 
 - Vite + React + TypeScript, React Router
+- ONNX Runtime Web and Tesseract.js for the on-device AI
 - `vite-plugin-pwa` (Workbox): installable, offline, update prompt
-- Static site on Vercel's free tier, with Supabase (free plan) for accounts and access requests
+- Static site on Vercel's free tier, with Supabase (free plan) for access requests and the administrator account
 - One Vercel cron function (`api/keepalive.js`) keeps the free Supabase project from pausing
 
 ## Development
@@ -47,21 +64,29 @@ Exposure values are indicative for an average adult on a digital detector. They 
 ```bash
 npm install
 cp .env.example .env.local   # Supabase URL + publishable key (see docs/ACCESS.md)
-npm run dev            # http://localhost:5173
-npm run build          # type-check + production build in dist/
-npm run preview        # serve the production build
-npm run check:content  # validates every incidence (FR + EN, exposure ranges, illustration present)
-node scripts/icons.cjs # regenerates the PWA icons (needs Playwright)
+npm run dev                  # http://localhost:5173
+npm run build                # type-check + production build in dist/
+npm run preview              # serve the production build
+npm run typecheck            # type-check only
+npm run check:content        # validates every incidence (FR + EN, exposure ranges, illustration present)
+npm run check:handwriting    # runs sample requests through the request matcher
+node scripts/icons.cjs       # regenerates the PWA icons (needs Playwright)
 ```
 
+`dev` and `build` first copy the OCR engine from `node_modules` into `public/ocr` (not committed).
+
 ## Deploy on Vercel
+
+The live app is already connected: every merge into `main` deploys to [radkit.vercel.app](https://radkit.vercel.app), and every pull request gets a preview. To set up a new copy:
 
 1. In Vercel, **Add New → Project** and import this GitHub repository.
 2. Framework preset: **Vite** (detected). Build command `npm run build`, output `dist` (already set in `vercel.json`).
 3. Add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (see [docs/ACCESS.md](docs/ACCESS.md)). Without them the app stays locked on a "Service unavailable" screen.
 4. Deploy.
 
-`vercel.json` rewrites routes to `index.html` (client-side routing) and sets long-term caching on hashed assets.
+`vercel.json` rewrites routes to `index.html` (client-side routing), sets long-term caching on hashed assets and AI models, and schedules the daily keep-alive.
+
+Model files in `public/models` are cached for a year, so a changed model needs a new version in its file name.
 
 ## Adding or editing an incidence
 
@@ -74,13 +99,24 @@ node scripts/icons.cjs # regenerates the PWA icons (needs Playwright)
 
 ```
 src/
+  access/           access gate, name-only request form, admin sign-in, session + status provider
+  camera/           diagnosis camera: capture, crop, quality checks, AI model, findings
+  components/       layout, body map, plate view, update prompt, logo
   content/          incidence data (FR/EN), body parts and regions
+  handwriting/      request reader: photo preparation, OCR, handwriting model, request matcher
   illustrations/    drawing kit, anatomy builders, plates per region
-  access/           access gate, request/sign-in forms, session + status provider
-  pages/            Home, Finder, Part, Detail, Beta, Settings, Admin
-  components/       Layout, body map, update prompt, logo
   lib/              search, local storage (favourites, recent, theme), Supabase client
+  pages/            Home, Finder, PartPage, Detail, Camera, Handwriting, Settings, Admin, NotFound
+  i18n.tsx          language provider and UI strings
+public/models/      AI models (ONNX), downloaded by the app on first use
+scripts/            content and matcher checks, OCR asset copy, icons
+  model/            model export and training
+  handwriting-eval/ end-to-end test of the request reader
 supabase/schema.sql database tables, security rules and admin functions
 api/keepalive.js    daily cron that keeps the free Supabase project awake
-  i18n.tsx          language provider and UI strings
+docs/               access setup, request reader, roadmap
 ```
+
+## Licence
+
+[GNU GPL v3](LICENSE). The AI models and some of the datasets behind them have their own terms, described in the sections above.

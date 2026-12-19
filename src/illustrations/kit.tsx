@@ -16,15 +16,6 @@ const rad = (deg: number) => (deg * Math.PI) / 180;
 /** Unit vector for an angle in degrees (0 = right, 90 = down, SVG convention). */
 export const dir = (deg: number): Pt => [Math.cos(rad(deg)), Math.sin(rad(deg))];
 export const add = (a: Pt, b: Pt, k = 1): Pt => [a[0] + b[0] * k, a[1] + b[1] * k];
-export const rot = (p: Pt, deg: number, o: Pt = [0, 0]): Pt => {
-  const c = Math.cos(rad(deg));
-  const s = Math.sin(rad(deg));
-  const x = p[0] - o[0];
-  const y = p[1] - o[1];
-  return [o[0] + x * c - y * s, o[1] + x * s + y * c];
-};
-/** Transform a local point: scale, rotate, then translate. */
-export const tf = (p: Pt, at: Pt, deg = 0, k = 1): Pt => add(rot([p[0] * k, p[1] * k], deg), at);
 const f = (n: number) => Math.round(n * 10) / 10;
 export const pts = (list: Pt[]) => list.map((p) => `${f(p[0])},${f(p[1])}`).join(' ');
 
@@ -343,9 +334,4 @@ export function RefLine({ a, b, text, ext = 0 }: { a: Pt; b: Pt; text?: string; 
       )}
     </g>
   );
-}
-
-/** Highlight halo around the region of interest. */
-export function Halo({ c, rx, ry = rx, deg = 0 }: { c: Pt; rx: number; ry?: number; deg?: number }) {
-  return <ellipse cx={0} cy={0} rx={rx} ry={ry} className="fig-halo" transform={`translate(${f(c[0])} ${f(c[1])}) rotate(${deg})`} />;
 }
