@@ -35,7 +35,10 @@ $env:PYTHONUNBUFFERED = '1'
 Set-Content -Encoding ASCII "$Work\RADKIT training.cmd" "@powershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0RADKIT\scripts\model\train\control.ps1`""
 function Say($phase, $extra = @{}) {
   $o = @{ phase = $phase; updated = [double][DateTimeOffset]::UtcNow.ToUnixTimeSeconds() } + $extra
-  $o | ConvertTo-Json -Compress | Set-Content -Encoding UTF8 "$Work\logs\status.json"
+  $json = $o | ConvertTo-Json -Compress
+  for ($i = 0; $i -lt 20; $i++) {   # the progress window may hold the file open for a moment; never throw
+    try { Set-Content -Encoding UTF8 "$Work\logs\status.json" $json -ErrorAction Stop; return } catch { Start-Sleep -Milliseconds 300 }
+  }
 }
 if ($Detach) {
   Remove-Item -Force -ErrorAction SilentlyContinue "$Work\logs\PAUSE"
@@ -69,6 +72,7 @@ function Download {
   & $py "$train\download.py"; if ($LASTEXITCODE) { throw 'download failed' }
 }
 function Robust {
+  $env:OMP_NUM_THREADS = '1'; $env:OPENBLAS_NUM_THREADS = '1'   # each loader worker otherwise reserves big thread pools
   foreach ($m in 'dense', 'res') {
     & $py "$train\train_robust.py" --model $m --epochs $Epochs
     if ($LASTEXITCODE -eq 3) { Write-Host 'paused'; exit 3 }   # progress saved; resume picks it up

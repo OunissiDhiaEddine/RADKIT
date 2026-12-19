@@ -194,9 +194,22 @@ def status(**kw):
     clean = lambda v: (None if isinstance(v, float) and v != v else  # noqa: E731  (NaN is not valid JSON)
                        {k: clean(x) for k, x in v.items()} if isinstance(v, dict) else
                        [clean(x) for x in v] if isinstance(v, list) else v)
-    with open(path + ".tmp", "w") as f:
-        json.dump(clean(kw), f)
-    os.replace(path + ".tmp", path)
+    try:  # best effort: the progress window may be reading the file (Windows locks it); never stop training
+        with open(path + ".tmp", "w") as f:
+            json.dump(clean(kw), f)
+        os.replace(path + ".tmp", path)
+    except OSError:
+        pass
+
+
+def replace_retry(src, dst, tries=20):
+    for k in range(tries):
+        try:
+            return os.replace(src, dst)
+        except PermissionError:
+            if k == tries - 1:
+                raise
+            time.sleep(0.5)
 
 
 def main():
@@ -297,7 +310,7 @@ def main():
                     "scaler": scaler.state_dict(), "rng": torch.get_rng_state(), "base": base, "hist": hist,
                     "best_r": best_r, "best": best, "epoch": ep_done, "step": step, "loss_sum": loss_sum},
                    ckpt + ".tmp")
-        os.replace(ckpt + ".tmp", ckpt)
+        replace_retry(ckpt + ".tmp", ckpt)
 
     def train_mode():
         # Batch-norm statistics stay the original multi-hospital ones; only the weights adapt.

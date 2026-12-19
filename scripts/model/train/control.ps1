@@ -19,7 +19,7 @@ function Running {
       Where-Object { $_.CommandLine -match 'train_robust\.py|extract\.py|fit\.py|run_gpu\.ps1' -and $_.ProcessId -ne $PID }).Count -gt 0
 }
 function Bar($frac, $width = 40) {
-  $frac = [Math]::Max(0, [Math]::Min(1, $frac))
+  $frac = [Math]::Max(0.0, [Math]::Min(1.0, [double]$frac))
   $n = [int][Math]::Round($frac * $width)
   '[' + ('#' * $n) + ('-' * ($width - $n)) + '] ' + ('{0,5:N1}%' -f ($frac * 100))
 }
@@ -54,14 +54,14 @@ function Draw {
     Write-Host ("Step   : " + $phase)
     if ($st.error) { Write-Host ("Error  : " + $st.error) -ForegroundColor Red }
     if ($st.steps -and $st.epoch) {
-      $ep = [int]$st.epoch; $E = [int]$st.epochs; $s = [int]$st.step; $S = [int]$st.steps
+      $ep = [int]$st.epoch; $nEp = [int]$st.epochs; $stp = [int]$st.step; $tot = [int]$st.steps
       Write-Host ''
-      Write-Host ("Round {0}/{1}  step {2}/{3}" -f $ep, $E, $s, $S)
-      Write-Host ("  this round  " + (Bar ($s / $S)))
-      Write-Host ("  this model  " + (Bar ((($ep - 1) * $S + $s) / ($E * $S))))
+      Write-Host ("Round {0}/{1}  step {2}/{3}" -f $ep, $nEp, $stp, $tot)
+      Write-Host ("  this round  " + (Bar ($stp / $tot)))
+      Write-Host ("  this model  " + (Bar ((($ep - 1) * $tot + $stp) / ($nEp * $tot))))
       if ($st.sec_per_step -and $phase -eq 'training') {
-        $left = ($S - $s) * $st.sec_per_step
-        $all = $left + ($E - $ep) * ($S * $st.sec_per_step + 300)
+        $left = ($tot - $stp) * $st.sec_per_step
+        $all = $left + ($nEp - $ep) * ($tot * $st.sec_per_step + 300)
         Write-Host ("  time left   this round ~{0}, this model ~{1}" -f (Dur $left), (Dur $all))
       }
       if ($st.loss) { Write-Host ("  loss        {0:N4}" -f $st.loss) }
@@ -96,7 +96,7 @@ while ($true) {
         if (Running) { New-Item -Force -ItemType File "$Logs\PAUSE" | Out-Null } else { Write-Host 'Nothing is running.' -ForegroundColor Yellow; Start-Sleep 2 }
       }
       if ($k -eq 'R') {
-        if (Running -and -not (Test-Path "$Logs\PAUSE")) { Write-Host 'Already running.' -ForegroundColor Yellow; Start-Sleep 2 }
+        if ((Running) -and -not (Test-Path "$Logs\PAUSE")) { Write-Host 'Already running.' -ForegroundColor Yellow; Start-Sleep 2 }
         else {
           while ((Running) -and (Test-Path "$Logs\PAUSE")) { Write-Host 'Waiting for the pause to finish saving...'; Start-Sleep 3 }
           & powershell -NoProfile -ExecutionPolicy Bypass -File $Runner -Stage train -Detach | Out-Null
