@@ -28,7 +28,18 @@ export type Anatomy =
   | 'cspine'
   | 'lspine'
   | 'skull'
-  | 'sinus';
+  | 'sinus'
+  | 'thumb'
+  | 'humerus'
+  | 'femur'
+  | 'leg'
+  | 'tspine'
+  | 'ribs'
+  | 'sternum'
+  | 'sacrum'
+  | 'sacroiliac'
+  | 'mandible'
+  | 'nasal';
 
 export const anatomyPart: Record<Anatomy, PartId> = {
   chest: 'chest',
@@ -51,7 +62,18 @@ export const anatomyPart: Record<Anatomy, PartId> = {
   cspine: 'cspine',
   lspine: 'lspine',
   skull: 'skull',
-  sinus: 'skull'
+  sinus: 'skull',
+  thumb: 'hand',
+  humerus: 'arm',
+  femur: 'thigh',
+  leg: 'leg',
+  tspine: 'tspine',
+  ribs: 'ribs',
+  sternum: 'ribs',
+  sacrum: 'lspine',
+  sacroiliac: 'hip',
+  mandible: 'skull',
+  nasal: 'skull'
 };
 
 /** Words that name a body part. `exact` terms are abbreviations: never fuzzy-matched. */
@@ -107,10 +129,28 @@ export const anatomyTerms: { term: string; a: Anatomy; exact?: boolean; plural?:
   { term: 'hands', a: 'hand', plural: true },
   { term: 'doigt', a: 'finger' },
   { term: 'doigts', a: 'finger' },
-  { term: 'pouce', a: 'finger' },
+  { term: 'pouce', a: 'thumb' },
   { term: 'finger', a: 'finger' },
   { term: 'fingers', a: 'finger' },
-  { term: 'thumb', a: 'finger' },
+  { term: 'thumb', a: 'thumb' },
+  // Arm, thigh, leg
+  { term: 'humerus', a: 'humerus' },
+  { term: 'bras', a: 'humerus', exact: true },
+  { term: 'arm', a: 'humerus', exact: true },
+  { term: 'femur', a: 'femur' },
+  { term: 'cuisse', a: 'femur' },
+  { term: 'thigh', a: 'femur' },
+  { term: 'jambe', a: 'leg' },
+  { term: 'jambes', a: 'leg', plural: true },
+  { term: 'tibia', a: 'leg' },
+  { term: 'tibia fibula', a: 'leg' },
+  { term: 'tibia perone', a: 'leg' },
+  { term: 'tib fib', a: 'leg' },
+  // Thoracic cage
+  { term: 'gril costal', a: 'ribs' },
+  { term: 'grill costal', a: 'ribs' },
+  { term: 'ribs', a: 'ribs' },
+  { term: 'sternum', a: 'sternum' },
   // Pelvis and hip
   { term: 'bassin', a: 'pelvis' },
   { term: 'pelvis', a: 'pelvis' },
@@ -164,13 +204,32 @@ export const anatomyTerms: { term: string; a: Anatomy; exact?: boolean; plural?:
   { term: 'lumbar spine', a: 'lspine' },
   { term: 'l spine', a: 'lspine' },
   { term: 'rl', a: 'lspine', exact: true },
+  { term: 'rachis dorsal', a: 'tspine' },
+  { term: 'colonne dorsale', a: 'tspine' },
+  { term: 'rachis thoracique', a: 'tspine' },
+  { term: 'thoracic spine', a: 'tspine' },
+  { term: 't spine', a: 'tspine' },
+  { term: 'rd', a: 'tspine', exact: true },
+  { term: 'sacrum', a: 'sacrum' },
+  { term: 'coccyx', a: 'sacrum' },
+  { term: 'sacro coccygien', a: 'sacrum' },
+  { term: 'sacro iliaque', a: 'sacroiliac' },
+  { term: 'sacro iliaques', a: 'sacroiliac' },
+  { term: 'sacroiliac', a: 'sacroiliac' },
+  { term: 'si joints', a: 'sacroiliac' },
   // Head
   { term: 'crane', a: 'skull' },
   { term: 'skull', a: 'skull' },
   { term: 'sinus', a: 'sinus' },
   { term: 'sinuses', a: 'sinus' },
   { term: 'massif facial', a: 'sinus' },
-  { term: 'sinus de la face', a: 'sinus' }
+  { term: 'sinus de la face', a: 'sinus' },
+  { term: 'mandibule', a: 'mandible' },
+  { term: 'mandible', a: 'mandible' },
+  { term: 'maxillaire inferieur', a: 'mandible' },
+  { term: 'os propres du nez', a: 'nasal' },
+  { term: 'nasal bones', a: 'nasal' },
+  { term: 'opn', a: 'nasal', exact: true }
 ];
 
 /** Requested views, written as words or as the usual abbreviations. */
@@ -260,6 +319,35 @@ export const namedTerms: { term: string; a: Anatomy; id: string; exact?: boolean
   { term: 'schneck', a: 'scaphoid', id: 'wrist-scaphoid' },
   { term: 'serie scaphoide', a: 'scaphoid', id: 'wrist-scaphoid' },
   { term: 'age osseux', a: 'hand', id: 'hand-pa' },
+  { term: 'canal carpien', a: 'wrist', id: 'wrist-tunnel' },
+  { term: 'defile du canal carpien', a: 'wrist', id: 'wrist-tunnel' },
+  { term: 'defile canal carpien', a: 'wrist', id: 'wrist-tunnel' },
+  { term: 'carpal tunnel', a: 'wrist', id: 'wrist-tunnel' },
+  { term: 'greenspan', a: 'elbow', id: 'elbow-radial-head' },
+  { term: 'tete radiale', a: 'elbow', id: 'elbow-radial-head' },
+  { term: 'radial head', a: 'elbow', id: 'elbow-radial-head' },
+  { term: 'profil axillaire', a: 'shoulder', id: 'shoulder-axillary' },
+  { term: 'axillary', a: 'shoulder', id: 'shoulder-axillary' },
+  { term: 'acromio claviculaire', a: 'shoulder', id: 'ac-joints' },
+  { term: 'acromio claviculaires', a: 'shoulder', id: 'ac-joints' },
+  { term: 'zanca', a: 'shoulder', id: 'ac-joints' },
+  { term: 'apicogramme', a: 'chest', id: 'chest-lordotic' },
+  { term: 'lordotique', a: 'chest', id: 'chest-lordotic' },
+  { term: 'lordotic', a: 'chest', id: 'chest-lordotic' },
+  { term: 'echancrure', a: 'knee', id: 'knee-notch' },
+  { term: 'echancrure intercondylienne', a: 'knee', id: 'knee-notch' },
+  { term: 'notch', a: 'knee', id: 'knee-notch' },
+  { term: 'beclere', a: 'knee', id: 'knee-notch' },
+  { term: 'profil chirurgical', a: 'hip', id: 'hip-crosstable' },
+  { term: 'cross table', a: 'hip', id: 'hip-crosstable' },
+  { term: 'arcelin', a: 'hip', id: 'hip-crosstable' },
+  { term: 'nageur', a: 'cspine', id: 'cspine-swimmer' },
+  { term: 'swimmer', a: 'cspine', id: 'cspine-swimmer' },
+  { term: 'cliches dynamiques', a: 'cspine', id: 'cspine-dynamic' },
+  { term: 'flexion extension', a: 'cspine', id: 'cspine-dynamic' },
+  { term: 'worms', a: 'skull', id: 'skull-towne' },
+  { term: 'towne', a: 'skull', id: 'skull-towne' },
+  { term: 'petit chien', a: 'lspine', id: 'lspine-oblique' },
   { term: 'bone age', a: 'hand', id: 'hand-pa' }
 ];
 
@@ -329,29 +417,9 @@ export const sideTerms: { term: string; s: Side; exact?: boolean; letter?: boole
 
 /** Body parts RADKIT does not cover yet: say so instead of guessing a neighbour. */
 export const notCoveredTerms: { term: string; label: L; exact?: boolean }[] = [
-  { term: 'rachis dorsal', label: t('Rachis dorsal', 'Thoracic spine') },
-  { term: 'colonne dorsale', label: t('Rachis dorsal', 'Thoracic spine') },
-  { term: 'rd', label: t('Rachis dorsal', 'Thoracic spine'), exact: true },
-  { term: 'thoracic spine', label: t('Rachis dorsal', 'Thoracic spine') },
-  { term: 'femur', label: t('Fémur', 'Femur') },
-  { term: 'cuisse', label: t('Fémur', 'Femur') },
-  { term: 'jambe', label: t('Jambe', 'Tibia and fibula') },
-  { term: 'tibia', label: t('Jambe', 'Tibia and fibula') },
-  { term: 'humerus', label: t('Humérus', 'Humerus') },
-  { term: 'bras', label: t('Humérus', 'Humerus'), exact: true },
-  { term: 'gril costal', label: t('Gril costal', 'Ribs') },
-  { term: 'grill costal', label: t('Gril costal', 'Ribs') },
-  { term: 'ribs', label: t('Gril costal', 'Ribs') },
-  { term: 'sternum', label: t('Sternum', 'Sternum') },
-  { term: 'sacrum', label: t('Sacrum et coccyx', 'Sacrum and coccyx') },
-  { term: 'coccyx', label: t('Sacrum et coccyx', 'Sacrum and coccyx') },
-  { term: 'sacro iliaques', label: t('Sacro-iliaques (incidence dédiée)', 'Sacroiliac joints (dedicated view)') },
   { term: 'panoramique dentaire', label: t('Panoramique dentaire', 'Dental panoramic') },
   { term: 'orthopantomogramme', label: t('Panoramique dentaire', 'Dental panoramic') },
   { term: 'opt', label: t('Panoramique dentaire', 'Dental panoramic'), exact: true },
-  { term: 'mandibule', label: t('Mandibule', 'Mandible') },
-  { term: 'os propres du nez', label: t('Os propres du nez', 'Nasal bones') },
-  { term: 'opn', label: t('Os propres du nez', 'Nasal bones'), exact: true },
   { term: 'atm', label: t('ATM', 'TMJ'), exact: true },
   { term: 'pangonogramme', label: t('Pangonogramme (goniométrie)', 'Long-leg alignment view') },
   { term: 'goniometrie', label: t('Pangonogramme (goniométrie)', 'Long-leg alignment view') },

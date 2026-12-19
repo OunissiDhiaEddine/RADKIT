@@ -29,13 +29,20 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // 3D plates: the small thumbnails, the picker's room backdrop and the body mesh are precached;
+        // full-size plates are cached the first time they are opened.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,bin}', 'plates/*-thumb.webp', 'plates/room.webp'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/models\//, /^\/api\//, /^\/ocr\//],
         // The request reader's OCR engine (≈8 MB) is only fetched when that tool is used, then kept for offline use.
         globIgnores: ['ocr/**'],
         // The AI runtime (≈15 MB) is fetched only when the diagnosis camera is used, then kept offline.
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/plates/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'radkit-plates', expiration: { maxEntries: 200 } }
+          },
           {
             urlPattern: ({ url }) => url.pathname.endsWith('.wasm'),
             handler: 'CacheFirst',

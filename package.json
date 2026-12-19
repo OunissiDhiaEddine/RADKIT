@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:content": "node scripts/check-content.mjs",
-    "check:handwriting": "node scripts/check-handwriting.mjs"
+    "check:handwriting": "node scripts/check-handwriting.mjs",
+    "render:plates": "node scripts/3d/render-plates.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
@@ -22,6 +23,7 @@
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",
     "tesseract.js": "^7.0.0",
+    "three": "^0.187.0",
     "wasm-feature-detect": "^1.10.1"
   },
   "devDependencies": {
@@ -29,6 +31,7 @@
     "@tesseract.js-data/fra": "^1.0.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
