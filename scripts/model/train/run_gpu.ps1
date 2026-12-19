@@ -9,7 +9,7 @@ Stages: setup, download, robust, score, all. Outputs land in RADKIT\public\model
 #>
 param(
   [ValidateSet('setup', 'download', 'robust', 'score', 'all')] [string]$Stage = 'all',
-  [int]$NihLimit = 20000,
+  [int]$NihLimit = 120000,
   [int]$Epochs = 4
 )
 $ErrorActionPreference = 'Stop'
