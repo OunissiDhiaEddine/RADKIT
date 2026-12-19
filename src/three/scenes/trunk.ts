@@ -3,7 +3,7 @@ import type { SceneSpec, View } from '../scene';
 import { BUCKY, ROT, T, lying, merge, standing } from './kit';
 
 const OVER: View = { az: 40, el: 18, dist: 4.2 };
-const handsOnHips: Pose = {
+export const handsOnHips: Pose = {
   'arm.L': { dir: [0.45, -0.8, 0.35], ref: [0.2, 0.3, 1] },
   'forearm.L': { dir: [-0.45, -0.7, -0.55], ref: [1, 0, 0] },
   'hand.L': { dir: [-0.2, -1, -0.3], ref: [1, 0, 0] },
@@ -11,7 +11,7 @@ const handsOnHips: Pose = {
   'forearm.R': { dir: [0.45, -0.7, -0.55], ref: [-1, 0, 0] },
   'hand.R': { dir: [0.2, -1, -0.3], ref: [-1, 0, 0] }
 };
-const armsUp: Pose = {
+export const armsUp: Pose = {
   'arm.L': { dir: [0.25, 1, 0.12], ref: [0, 0, 1] },
   'forearm.L': { dir: [-1, 0.45, 0.05], ref: [0, -1, 0] },
   'hand.L': { dir: [-1, 0.3, 0], ref: [0, -1, 0] },

@@ -3,7 +3,7 @@ import type { SceneSpec, View } from '../scene';
 import { BUCKY, ROT, T, armsCrossed, lying, merge, seated, standing } from './kit';
 
 const OVER: View = { az: 40, el: 16, dist: 3.6 };
-const atStand = (pose: Pose, rot: SceneSpec['rot'], centre: number, regions: string[], anchorZ = 0.3): Pick<SceneSpec, 'pose' | 'rot' | 'anchor' | 'contact' | 'equip' | 'det'> => ({
+export const atStand = (pose: Pose, rot: SceneSpec['rot'], centre: number, regions: string[], anchorZ = 0.3): Pick<SceneSpec, 'pose' | 'rot' | 'anchor' | 'contact' | 'equip' | 'det'> => ({
   pose,
   rot,
   anchor: ['root', [0, 1.0, anchorZ]],
@@ -78,7 +78,7 @@ export const spineScenes: Record<string, SceneSpec> = {
   }
 };
 
-const head = (s: Partial<SceneSpec> & Pick<SceneSpec, 'cr' | 'field' | 'views'>, pose: Pose, rot: SceneSpec['rot'], regions = ['head']): SceneSpec =>
+export const head = (s: Partial<SceneSpec> & Pick<SceneSpec, 'cr' | 'field' | 'views'>, pose: Pose, rot: SceneSpec['rot'], regions = ['head']): SceneSpec =>
   ({
     ...atStand(merge(standing, pose), rot, 1.52, regions),
     ...s

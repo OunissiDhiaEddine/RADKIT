@@ -2587,6 +2587,10 @@ main {
   color: #e8f8ff;
   border-bottom: 0;
 }
+.picker-panel .inc-row + .inc-row {
+  border-top: 0;
+  margin-top: 2px;
+}
 .picker-panel .inc-row:hover {
   background: rgba(95, 210, 255, 0.1);
 }

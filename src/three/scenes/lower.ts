@@ -7,23 +7,23 @@ const close = (az = 25, el = 45, dist = 1.0): View => ({ az, el, dist });
 const table = { k: 'table' as const };
 
 /** Supine on the table, head towards -X, pelvis near x = 0. */
-const supine = (pose: Pose, ik: IK[] = []): Pick<SceneSpec, 'pose' | 'rot' | 'anchor' | 'contact' | 'ik'> => ({
+export const supine = (pose: Pose, ik: IK[] = []): Pick<SceneSpec, 'pose' | 'rot' | 'anchor' | 'contact' | 'ik'> => ({
   pose: merge(lying, pose),
   rot: ROT.supine,
   anchor: ['root', [0.05, T + 0.15, 0]],
   contact: { regions: ['chest', 'abdomen', 'hip', 'head'], d: T },
   ik
 });
-const rightSideDown = (pose: Pose, ik: IK[] = []): Pick<SceneSpec, 'pose' | 'rot' | 'anchor' | 'contact' | 'ik'> => ({
+export const rightSideDown = (pose: Pose, ik: IK[] = []): Pick<SceneSpec, 'pose' | 'rot' | 'anchor' | 'contact' | 'ik'> => ({
   pose: merge(lying, pose),
   rot: ROT.rightDown,
   anchor: ['root', [0.05, T + 0.2, -0.05]],
   contact: { regions: ['chest', 'hip', 'thigh.R', 'leg.R'], d: T },
   ik
 });
-const LEG_R: [P, P] = ['lowerleg01.R', 'foot.R'];
-const FOOT_R: [P, P] = ['foot.R', 'toe3-1.R'];
-const MT3: P = { lerp: ['foot.R', 'toe3-1.R', 0.62] };
+export const LEG_R: [P, P] = ['lowerleg01.R', 'foot.R'];
+export const FOOT_R: [P, P] = ['foot.R', 'toe3-1.R'];
+export const MT3: P = { lerp: ['foot.R', 'toe3-1.R', 0.62] };
 
 /** Knee bent, sole flat on a cassette at the foot end. */
 const kneeUp = (dorsum: V3, pole: V3): IK => ({

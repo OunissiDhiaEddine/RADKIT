@@ -83,10 +83,12 @@ void main() {
   float pulse = 0.65 + 0.35 * sin(uTime * 5.0);
   vec3 col = cyan * (0.1 + fres * 1.05) * scan;
   col += cyan * edge * 0.5;
-  col = mix(col, red * (0.18 + fres * 1.4) * scan, max(isHover * 0.8, isSel * 0.9));
-  col += red * isSel * (0.12 * pulse + edge * 0.8);
+  // Selected / hovered zone: red rim light and scanlines over a faint fill, with bright bands scanning it.
+  float bands = pow(max(0.0, sin(vPos.y * 26.0 - uTime * 4.0 * uMotion)), 24.0);
+  col = mix(col, red * (0.06 + fres * 1.7) * scan, max(isHover * 0.75, isSel));
+  col += red * isSel * (edge * 0.9 + bands * 0.55 + 0.06 * pulse);
   col += red * sweep * (0.35 + fres);
-  float a = clamp(0.1 + fres * 0.9 + edge * 0.6 + isSel * 0.35 + isHover * 0.25 + sweep * 0.4, 0.0, 1.0);
+  float a = clamp(0.1 + fres * 0.9 + edge * 0.6 + isSel * (0.1 + bands * 0.35) + isHover * 0.12 + sweep * 0.4, 0.0, 1.0);
   // Premultiplied output with colour <= alpha, so the page compositor blends it correctly.
   gl_FragColor = vec4(min(col, vec3(1.0)) * a, a);
 }`;
@@ -120,8 +122,8 @@ export async function createPicker(canvas: HTMLCanvasElement, ev: PickerEvents, 
       const g = c.getContext('2d')!;
       g.drawImage(room, 0, 0);
       const grd = g.createLinearGradient(0, 0, 0, c.height);
-      grd.addColorStop(0, 'rgba(3,12,18,0.8)');
-      grd.addColorStop(1, 'rgba(3,12,18,0.94)');
+      grd.addColorStop(0, 'rgba(3,12,18,0.6)');
+      grd.addColorStop(1, 'rgba(3,12,18,0.86)');
       g.fillStyle = grd;
       g.fillRect(0, 0, c.width, c.height);
       const rg = g.createRadialGradient(c.width / 2, c.height * 0.6, 10, c.width / 2, c.height * 0.6, c.width * 0.45);
@@ -314,6 +316,8 @@ export async function createPicker(canvas: HTMLCanvasElement, ev: PickerEvents, 
       yawTo = Math.abs(z.c.x) > 0.12 ? -Math.sign(z.c.x) * 0.55 : 0;
       to.tx = z.c.x;
     }
+    // Portrait screens: the list slides up over the lower half, so frame the zone in the upper part.
+    if (k >= 0 && camera.aspect < 0.8) to.ty -= to.dist * 0.16;
     // Normalise the yaw path to the shortest turn.
     if (yawTo !== null) {
       while (yawTo - yaw > Math.PI) yawTo -= Math.PI * 2;

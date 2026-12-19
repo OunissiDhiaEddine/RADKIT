@@ -8,7 +8,7 @@ import { BodyMap } from '../components/BodyMap';
 import { createPicker, type Picker } from './picker';
 
 /** Parts shown when a zone is selected (the chest zone also opens the thoracic cage). */
-const ZONE_PARTS: Record<string, PartId[]> = { chest: ['chest', 'ribs' as PartId] };
+const ZONE_PARTS: Record<string, PartId[]> = { chest: ['chest', 'ribs'] };
 const partsOf = (zone: string) => (ZONE_PARTS[zone] ?? [zone as PartId]).filter((p) => partById[p]);
 
 /** The interactive 3D body: tap a region, the camera glides to it and its projections slide in. */

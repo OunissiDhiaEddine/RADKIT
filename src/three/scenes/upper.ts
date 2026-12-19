@@ -2,8 +2,8 @@ import type { DigitPose, Pose, V3 } from '../body';
 import type { Equip, P, SceneSpec, View } from '../scene';
 import { DET, ROT, leftOnLap, merge, seated, standing } from './kit';
 
-const OVER: View = { az: 58, el: 24, dist: 2.7 };
-const close = (az = 30, el = 55, dist = 0.9): View => ({ az, el, dist });
+export const OVER: View = { az: 58, el: 24, dist: 2.7 };
+export const close = (az = 30, el = 55, dist = 0.9): View => ({ az, el, dist });
 
 interface LimbOpts {
   /** Seat: normal, or low so that the shoulder is at table height. */
@@ -31,7 +31,7 @@ interface LimbOpts {
 }
 
 /** Seated patient, right upper limb on a cassette on the table. */
-function limb(o: LimbOpts): SceneSpec {
+export function limb(o: LimbOpts): SceneSpec {
   const root: V3 = o.low ? [0.5, 0.5, 0.6] : [0.5, 0.58, 0.64];
   const base = seated(root, { trunk: { rot: o.trunk ?? (o.low ? [12, 0, -12] : [8, 0, 0]) } } as Pose);
   if (o.digits) base.pose = merge(base.pose, { fingers: { R: o.digits } });
@@ -51,8 +51,8 @@ function limb(o: LimbOpts): SceneSpec {
   };
 }
 
-const FOREARM: [P, P] = ['lowerarm01.R', 'wrist.R'];
-const HAND: [P, P] = ['wrist.R', 'finger3-1.R'];
+export const FOREARM: [P, P] = ['lowerarm01.R', 'wrist.R'];
+export const HAND: [P, P] = ['wrist.R', 'finger3-1.R'];
 const PRONE_PALM: V3 = [0, -1, 0];
 const FLAT_POLE: V3 = [0.35, -1, 0.5];
 
