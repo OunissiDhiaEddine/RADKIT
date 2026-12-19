@@ -356,17 +356,9 @@ export function frontFigure(o: Place & { j?: Partial<FrontJoints>; headTurn?: nu
 /* ───────────────────────── Hand (top view) ───────────────────────── */
 /*
  * Right hand seen from the tube, fingers pointing up (−y), origin at the head
- * of the 3rd metacarpal. `palmUp` mirrors the thumb side (supination).
+ * of the 3rd metacarpal.
  * Scale: about 5.4 units per cm.
  */
-export const HAND_LM = {
-  mcp3: [0, 0] as Pt,
-  midcarpal: [2, 47] as Pt,
-  scaphoid: [-12, 47] as Pt,
-  radialStyloid: [-18, 57] as Pt,
-  wrist: [2, 56] as Pt
-};
-
 export function handPA(o: Place & { spread?: number; narrow?: number }) {
   const k = o.k ?? 1;
   const n = o.narrow ?? 1;

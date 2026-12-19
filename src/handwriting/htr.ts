@@ -3,7 +3,7 @@ import type { Box } from './lines';
 
 /**
  * Handwriting line reader: TrOCR-small (Microsoft, MIT), fine-tuned for French handwriting and
- * exam-request vocabulary (see scripts/model/train_trocr.py), int8 ONNX run on-device by
+ * exam-request vocabulary (see scripts/model/trocr/train.py), int8 ONNX run on-device by
  * onnxruntime-web. One call reads one line of writing.
  */
 
@@ -125,15 +125,6 @@ export function loadHtr(onProgress?: (p: number) => void): Promise<Engine> {
     throw err;
   });
   return engine;
-}
-
-export async function isHtrCached() {
-  try {
-    const c = await caches.open(CACHE);
-    return !!(await c.match(HTR_FILES.dec)) && !!(await c.match(HTR_FILES.enc));
-  } catch {
-    return false;
-  }
 }
 
 /** The line as the model expects it: RGB 384 × 384 (stretched), scaled to −1…1. */
