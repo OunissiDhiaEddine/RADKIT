@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/favicon.svg" width="112" height="112" alt="RADKIT logo: a radiation trefoil inside a scan frame" />
+</p>
+
 # RADKIT
 
 **La boîte à outils du manipulateur radio · The radiology technician's toolkit.**
@@ -5,6 +9,18 @@
 RADKIT is a Progressive Web App for radiographers. It installs on phones and computers and works offline, in French and English. The AI tools run on the device: photos are never uploaded.
 
 **Live app:** [radkit.vercel.app](https://radkit.vercel.app) (access on approval, see [Access](#access))
+
+## Screenshots
+
+![Body picker with the chest selected and its projections listed](docs/images/body-picker.jpg)
+
+| Projection sheet | Interactive 3D viewer |
+| --- | --- |
+| ![Knee notch view: 3D positioning plates, central ray and instructions](docs/images/projection.jpg) | ![Cross-table hip view opened in the 3D viewer](docs/images/viewer-3d.jpg) |
+
+| Diagnosis camera (beta) | On a phone, light | On a phone, dark |
+| --- | --- | --- |
+| <img src="docs/images/diagnosis-camera.jpg" width="520" alt="Chest film analysed on the device, with findings and heatmap" /> | <img src="docs/images/phone-light.jpg" width="190" alt="Body picker on a phone, elbow selected, light theme" /> | <img src="docs/images/phone-dark.jpg" width="190" alt="Body picker on a phone, ankle selected, dark theme" /> |
 
 ## Modules
 
@@ -71,7 +87,7 @@ npm run preview              # serve the production build
 npm run typecheck            # type-check only
 npm run check:content        # validates every incidence (FR + EN, exposure ranges, 3D scene and plates present)
 npm run check:handwriting    # runs sample requests through the request matcher
-node scripts/icons.cjs       # regenerates the PWA icons (needs Playwright)
+node scripts/icons.cjs       # regenerates the PWA icons from public/favicon.svg (needs Playwright)
 ```
 
 `dev` and `build` first download the private assets (3D plates into `public/plates`, the body mesh into `src/three/body.bin`, the AI models into `public/models`) with `scripts/fetch-assets.mjs`, then copy the OCR engine from `node_modules` into `public/ocr`. None of these are committed. The assets come from a private repository and need `ASSETS_GITHUB_TOKEN`; without it the app builds only for its author. See [docs/PROTECTION.md](docs/PROTECTION.md).
@@ -119,9 +135,9 @@ supabase/schema.sql database tables, security rules and admin functions
 api/keepalive.js    daily cron that keeps the free Supabase project awake
 api/unlock.js       gives approved users the signed cookie that unlocks the protected files
 middleware.js       refuses the protected files (app code, 3D data, plates, models) without that cookie
-docs/               access setup, request reader, roadmap
+docs/               access setup, protection, request reader, roadmap, README pictures
 ```
 
 ## Licence
 
-© 2026 Dhia Eddine Ounissi. **All rights reserved.** RADKIT is source-available, not open source: you can read and study the code, but you may not deploy, host or redistribute it without written permission. The rendered 3D plates, the 3D body mesh and the AI model weights are private and not in this repository. See [LICENSE](LICENSE). Third-party components keep their own licences, listed in [public/licenses.txt](public/licenses.txt) and served by the app at `/licenses.txt`.
+© 2026 Dhia Eddine Ounissi. **All rights reserved.** RADKIT is source-available, not open source: you can read and study the code, but you may not deploy, host or redistribute it without written permission. The rendered 3D plates, the 3D body mesh and the AI model weights are private and not in this repository; the screenshots above are shown for presentation only and may not be reused. See [LICENSE](LICENSE). Third-party components keep their own licences, listed in [public/licenses.txt](public/licenses.txt) and served by the app at `/licenses.txt`.
