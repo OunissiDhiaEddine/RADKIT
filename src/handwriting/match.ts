@@ -308,8 +308,8 @@ interface Segment {
 
 const note = {
   hipLat: t(
-    'Profil de hanche : Lauenstein proposé. Si le médecin attend un profil chirurgical (Arcelin), vérifiez avec lui.',
-    'Hip lateral: frog-leg (Lauenstein) proposed. If a cross-table (surgical) lateral is expected, check with the prescriber.'
+    'Profil de hanche : Lauenstein proposé. Traumatisme ou prothèse : préférez le profil chirurgical (rayon horizontal).',
+    'Hip lateral: frog-leg (Lauenstein) proposed. After trauma or with a prosthesis, use the cross-table lateral instead.'
   ),
   hipSet: t('Beaucoup de protocoles ajoutent un bassin de face.', 'Many protocols add an AP pelvis.'),
   calcLat: t('Profil du calcanéum : profil de pied centré sur le calcanéum.', 'Calcaneus lateral: foot lateral centred on the calcaneus.'),
@@ -323,6 +323,7 @@ const note = {
     'Rotations demandées : répétez la face en rotation interne et externe.',
     'Rotations requested: repeat the AP in internal and external rotation.'
   ),
+  ribsChest: t('Gril costal : un thorax de face est souvent associé (pneumothorax).', 'Ribs: a chest PA is often added (pneumothorax).'),
   bedsideChest: t('Patient alité : thorax de face au lit (AP).', 'Patient in bed: chest AP at the bedside.'),
   dfpAngles: t(
     'DFP 30°/60°/90° : même incidence axiale répétée à plusieurs degrés de flexion du genou.',
@@ -396,13 +397,35 @@ function series(seg: Segment): { views: ViewMap; usual: string[]; notes: L[] } {
     case 'calcaneus':
       return { views: { lateral: 'foot-lat', axial: 'calcaneus-axial' }, usual: ['foot-lat', 'calcaneus-axial'], notes: [note.calcLat] };
     case 'cspine':
-      return { views: { front: 'cspine-ap', lateral: 'cspine-lat' }, usual: ['cspine-ap', 'cspine-lat'], notes: [] };
+      return { views: { front: 'cspine-ap', lateral: 'cspine-lat', oblique: 'cspine-oblique' }, usual: ['cspine-ap', 'cspine-lat'], notes: [] };
     case 'lspine':
-      return { views: { front: 'lspine-ap', lateral: 'lspine-lat' }, usual: ['lspine-ap', 'lspine-lat'], notes: [] };
+      return { views: { front: 'lspine-ap', lateral: 'lspine-lat', oblique: 'lspine-oblique' }, usual: ['lspine-ap', 'lspine-lat'], notes: [] };
     case 'skull':
       return { views: { front: 'skull-pa', lateral: 'skull-lat', axial: 'skull-hirtz' }, usual: ['skull-pa', 'skull-lat'], notes: [] };
     case 'sinus':
       return { views: { front: 'sinus-blondeau', lateral: 'skull-lat' }, usual: ['sinus-blondeau'], notes: [] };
+    case 'thumb':
+      return { views: { front: 'thumb-ap', lateral: 'thumb-lat' }, usual: ['thumb-ap', 'thumb-lat'], notes: [] };
+    case 'humerus':
+      return { views: { front: 'humerus-ap', lateral: 'humerus-lat' }, usual: ['humerus-ap', 'humerus-lat'], notes: [] };
+    case 'femur':
+      return { views: { front: 'femur-ap', lateral: 'femur-lat' }, usual: ['femur-ap', 'femur-lat'], notes: [] };
+    case 'leg':
+      return { views: { front: 'leg-ap', lateral: 'leg-lat' }, usual: ['leg-ap', 'leg-lat'], notes: [] };
+    case 'tspine':
+      return { views: { front: 'tspine-ap', lateral: 'tspine-lat' }, usual: ['tspine-ap', 'tspine-lat'], notes: [] };
+    case 'ribs':
+      return { views: { front: 'ribs-ap', oblique: 'ribs-oblique' }, usual: ['ribs-ap', 'ribs-oblique'], notes: [note.ribsChest] };
+    case 'sternum':
+      return { views: { lateral: 'sternum-lat' }, usual: ['sternum-lat'], notes: [] };
+    case 'sacrum':
+      return { views: { lateral: 'sacrum-lat' }, usual: ['sacrum-lat'], notes: [] };
+    case 'sacroiliac':
+      return { views: { front: 'sacroiliac' }, usual: ['sacroiliac'], notes: [] };
+    case 'mandible':
+      return { views: { front: 'mandible-pa' }, usual: ['mandible-pa'], notes: [] };
+    case 'nasal':
+      return { views: { lateral: 'nasal-lat' }, usual: ['nasal-lat'], notes: [] };
   }
 }
 

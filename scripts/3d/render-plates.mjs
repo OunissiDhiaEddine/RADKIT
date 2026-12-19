@@ -10,7 +10,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const only = process.argv.slice(2);
 const W = 960, H = 720, TW = 360, TH = 270;
 mkdirSync('public/plates', { recursive: true });
-const server = await createServer({ server: { port: 5299, strictPort: true }, logLevel: 'error' });
+const server = await createServer({ server: { port: 5299, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
 await server.listen();
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage();
