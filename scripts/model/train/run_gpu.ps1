@@ -6,16 +6,19 @@ that contains this RADKIT copy), so deleting that folder removes it all:
   powershell -NoProfile -ExecutionPolicy Bypass -File RADKIT\scripts\model\train\run_gpu.ps1 -Stage all
 
 Stages: setup, download, robust, score, all. Outputs land in RADKIT\public\models and RADKIT\docs.
+-Detach starts the stage as its own process on this PC and returns at once, so it keeps running when the SSH
+connection drops; its output goes to logs\<stage>.log. Training saves after every epoch and resumes when re-run.
 #>
 param(
   [ValidateSet('setup', 'download', 'robust', 'score', 'all')] [string]$Stage = 'all',
   [int]$NihLimit = 120000,
-  [int]$Epochs = 4
+  [int]$Epochs = 4,
+  [switch]$Detach
 )
 $ErrorActionPreference = 'Stop'
 $Repo = (Resolve-Path "$PSScriptRoot\..\..\..").Path
 $Work = Split-Path $Repo -Parent
-foreach ($d in 'tools', 'python', 'cache', 'tmp', 'data', 'xrv') { New-Item -Force -ItemType Directory "$Work\$d" | Out-Null }
+foreach ($d in 'tools', 'python', 'cache', 'tmp', 'data', 'xrv', 'logs') { New-Item -Force -ItemType Directory "$Work\$d" | Out-Null }
 $env:UV_CACHE_DIR = "$Work\cache\uv"
 $env:UV_PYTHON_INSTALL_DIR = "$Work\python"
 $env:UV_NO_CONFIG = '1'
@@ -25,6 +28,16 @@ $env:XRV_CACHE = "$Work\xrv\"
 $env:RADKIT_DATA = "$Work\data"
 $env:TEMP = "$Work\tmp"; $env:TMP = "$Work\tmp"
 $env:PYTHONUTF8 = '1'
+$env:PYTHONUNBUFFERED = '1'
+if ($Detach) {
+  # Win32_Process.Create runs outside the SSH session, so the job survives a disconnect.
+  $log = "$Work\logs\$Stage.log"
+  $cmd = "cmd.exe /c powershell -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Stage $Stage -NihLimit $NihLimit -Epochs $Epochs > `"$log`" 2>&1"
+  $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $cmd; CurrentDirectory = $Work }
+  if ($r.ReturnValue) { throw "could not start ($($r.ReturnValue))" }
+  Write-Host "started $Stage as process $($r.ProcessId); log: $log"
+  exit 0
+}
 $uv = "$Work\tools\uv.exe"
 $py = "$Work\venv\Scripts\python.exe"
 $train = "$Repo\scripts\model\train"

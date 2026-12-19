@@ -1,8 +1,8 @@
 """GPU fine-tuning: teach the app's chest X-ray models to give the same answer on a phone photo as on the film.
 
 Teacher-student distillation. The original TorchXRayVision model (frozen teacher) reads the clean film; a copy
-(student) reads a simulated phone photo of the same film (degrade.py) and learns to match the teacher's 18
-outputs. NIH labels, when present, are added with a small weight. No new labels are invented, so the student
+(student) reads a simulated phone photo of the same film (degrade.py), or the clean film itself for a share of
+each batch (--clean-share) so it keeps its accuracy on films, and learns to match the teacher's 18 outputs. NIH labels, when present, are added with a small weight. No new labels are invented, so the student
 keeps the teacher's knowledge and gains robustness. Evaluation on held-out patients and on the external TB sets,
 clean and degraded; the student is kept only if it beats the teacher on photos without losing on clean films.
 
@@ -10,6 +10,7 @@ clean and degraded; the student is kept only if it beats the teacher on photos w
     python train_robust.py --model res        # ResNet-50, 512 px (needs ~8 GB VRAM at batch 12)
 
 Writes public/models/<name>-robust.v1.onnx (only if kept) and docs/MODEL_EVAL_ROBUST_<model>.md.
+Progress is saved after every epoch in DATA/ckpt_<model>.<recipe>.pt; running the same command again resumes.
 """
 import argparse
 import csv
@@ -167,9 +168,17 @@ def mean_auc(P, Y):
     return float(np.mean(aucs)), aucs
 
 
-def abnormal_auc(P, y):
-    li = [LABELS.index(L) for L in LUNG]
+def abnormal_auc(P, y, li):
     return float(roc_auc_score(y, P[:, li].max(1)))
+
+
+def trained_lung(m, kind):
+    """Lung findings the model was trained on. Untrained outputs have an all-zero classifier row, sit at 0.5 and
+    would swamp the max (ResNet-50: Lung Lesion)."""
+    fc = m.classifier if kind == "dense" else m.model.fc
+    w = fc.weight.detach().abs().sum(1)
+    live = w > 1e-3 * w.median()  # untrained rows are ~0, not exactly 0
+    return [LABELS.index(L) for L in LUNG if live[LABELS.index(L)]]
 
 
 def main():
@@ -179,7 +188,8 @@ def main():
     ap.add_argument("--batch", type=int, default=0)
     ap.add_argument("--lr", type=float, default=2e-5)
     ap.add_argument("--label-weight", type=float, default=0.3)
-    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--workers", type=int, default=4)  # each worker is a full Python + torch (~2 GB on Windows)
+    ap.add_argument("--clean-share", type=float, default=0.35, help="share of training films shown clean")
     ap.add_argument("--force-keep", action="store_true", help=argparse.SUPPRESS)  # smoke tests only
     a = ap.parse_args()
     kind = a.model
@@ -209,9 +219,12 @@ def main():
     tb_items = [(os.path.basename(p), zeros, zeros) for p, _ in tb]
     tb_y = np.array([y for _, y in tb])
 
-    dl = lambda items, tr, sd=0: DataLoader(Films(items, cache, size, tr, sd), batch_size=batch, shuffle=tr,  # noqa: E731
-                                            num_workers=a.workers, pin_memory=True, drop_last=tr,
-                                            persistent_workers=a.workers > 0)
+    # Only the training loader keeps its workers alive; the evaluation loaders start a few and release them, so
+    # no more than `workers` loader processes exist at once (a 16 GB PC ran out of memory with 3 x 6 kept alive).
+    def dl(items, tr, sd=0):
+        n = a.workers if tr else min(2, a.workers)
+        return DataLoader(Films(items, cache, size, tr, sd), batch_size=batch, shuffle=tr, num_workers=n,
+                          pin_memory=True, drop_last=tr, persistent_workers=tr and n > 0)
     train_dl, val_dl, tb_dl = dl(train, True), dl(val, False, 1), dl(tb_items, False, 2)
 
     teacher = load_model(kind).to(dev).eval()
@@ -220,30 +233,47 @@ def main():
     student = load_model(kind).to(dev)
 
     Yv = np.array([y for _, y, _ in val])
+    lung = trained_lung(teacher, kind)
+    print("abnormal score uses", [LABELS[j] for j in lung])
 
     def evaluate(m, tag):
         r = {}
         for which in ("clean", "photo"):
             r[f"nih_{which}"], _ = mean_auc(predict(m, kind, val_dl, dev, which), Yv)
-            r[f"tb_{which}"] = abnormal_auc(predict(m, kind, tb_dl, dev, which), tb_y)
+            r[f"tb_{which}"] = abnormal_auc(predict(m, kind, tb_dl, dev, which), tb_y, lung)
         print(tag, {k: round(v, 4) for k, v in r.items()}, flush=True)
         return r
 
-    base = evaluate(teacher, "teacher")
     opt = torch.optim.AdamW(student.parameters(), lr=a.lr, weight_decay=1e-4)
     steps = a.epochs * len(train_dl)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=steps, pct_start=0.1)
     scaler = torch.amp.GradScaler(enabled=dev.type == "cuda")
-    best, best_r, hist = None, None, []
-    for ep in range(a.epochs):
+    best, best_r, hist, start = None, None, [], 0
+    # Recipe tag: a checkpoint is only resumed by the same settings.
+    recipe = f"e{a.epochs}-lr{a.lr:g}-lw{a.label_weight:g}-cs{a.clean_share:g}-b{batch}-n{len(train)}"
+    ckpt = os.path.join(DATA, f"ckpt_{kind}.{recipe}.pt")
+    if os.path.exists(ckpt):
+        c = torch.load(ckpt, map_location="cpu", weights_only=False)
+        student.load_state_dict(c["student"])
+        opt.load_state_dict(c["opt"])
+        sched.load_state_dict(c["sched"])
+        scaler.load_state_dict(c["scaler"])
+        torch.set_rng_state(c["rng"])
+        base, hist, best_r, best, start = c["base"], c["hist"], c["best_r"], c["best"], c["epoch"]
+        print(f"resumed {os.path.basename(ckpt)} after epoch {start}", flush=True)
+    else:
+        base = evaluate(teacher, "teacher")
+    for ep in range(start, a.epochs):
         student.train()
         t0, tot = time.time(), 0.0
         for i, (clean, photo, y, mask) in enumerate(train_dl):
             clean, photo, y, mask = (t.to(dev, non_blocking=True) for t in (clean, photo, y, mask))
+            show = torch.rand(clean.shape[0], 1, 1, 1, device=dev) < a.clean_share
+            inp = torch.where(show, clean, photo)
             with torch.autocast(dev.type, dtype=torch.float16, enabled=dev.type == "cuda"):
                 with torch.no_grad():
                     soft = torch.sigmoid(logits(teacher, kind, clean))
-                out = logits(student, kind, photo)
+                out = logits(student, kind, inp)
                 loss = F.binary_cross_entropy_with_logits(out.float(), soft.float())
                 if a.label_weight:
                     lab = F.binary_cross_entropy_with_logits(out.float(), y, reduction="none")
@@ -262,6 +292,14 @@ def main():
         if ok and (best_r is None or r["nih_photo"] > best_r["nih_photo"]):
             best_r = r
             best = {k: v.detach().cpu().clone() for k, v in student.state_dict().items()}
+        # Save after every epoch (the weights of each epoch too), so a stopped run resumes and no epoch is lost.
+        torch.save({k: v.detach().cpu() for k, v in student.state_dict().items()},
+                   os.path.join(DATA, f"{kind}.{recipe}.ep{ep + 1}.pt"))
+        torch.save({"student": student.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                    "scaler": scaler.state_dict(), "rng": torch.get_rng_state(), "base": base, "hist": hist,
+                    "best_r": best_r, "best": best, "epoch": ep + 1}, ckpt + ".tmp")
+        os.replace(ckpt + ".tmp", ckpt)
+        print(f"saved epoch {ep + 1}", flush=True)
 
     keep = best_r is not None and best_r["nih_photo"] > base["nih_photo"] + 0.005
     if a.force_keep and best is None:
@@ -270,9 +308,10 @@ def main():
     name = {"dense": "xrv-densenet121", "res": "xrv-resnet50-512"}[kind]
     lines = [f"# Robust fine-tuning: {name}", "", f"Generated {dt.date.today().isoformat()} by train_robust.py on "
              f"{torch.cuda.get_device_name(0) if dev.type == 'cuda' else 'CPU'}.", "",
-             f"Train: {len(train)} NIH films (simulated phone photos, distilled from the original model, NIH labels "
+             f"Train: {len(train)} NIH films ({a.clean_share:.0%} clean, the rest simulated phone photos, distilled from the original model, NIH labels "
              f"weight {a.label_weight}). Validation: {len(val)} NIH films from held-out patients. External: "
-             f"{len(tb)} Shenzhen + Montgomery films (abnormal vs normal).", "",
+             f"{len(tb)} Shenzhen + Montgomery films (abnormal vs normal; score = highest of the lung findings the "
+             f"model was trained on: {', '.join(LABELS[j] for j in lung)}).", "",
              "| Model | NIH clean AUC | NIH photo AUC | TB-sets clean AUC | TB-sets photo AUC |", "| --- | --- | --- | --- | --- |",
              f"| original | {base['nih_clean']:.3f} | {base['nih_photo']:.3f} | {base['tb_clean']:.3f} | {base['tb_photo']:.3f} |"]
     for i, r in enumerate(hist):
