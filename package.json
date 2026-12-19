@@ -5,15 +5,16 @@
   "type": "module",
   "description": "RADKIT: the radiology technician toolkit (PWA, FR/EN).",
   "scripts": {
-    "predev": "node scripts/copy-ocr-assets.mjs",
+    "predev": "node scripts/fetch-assets.mjs && node scripts/copy-ocr-assets.mjs",
     "dev": "vite",
-    "prebuild": "node scripts/copy-ocr-assets.mjs",
+    "prebuild": "node scripts/fetch-assets.mjs && node scripts/copy-ocr-assets.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:content": "node scripts/check-content.mjs",
     "check:handwriting": "node scripts/check-handwriting.mjs",
-    "render:plates": "node scripts/3d/render-plates.mjs"
+    "render:plates": "node scripts/3d/render-plates.mjs",
+    "assets": "node scripts/fetch-assets.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",

@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -19,7 +19,7 @@ function protectedFileList(): Plugin {
         .filter((f) => f.startsWith('assets/p/'))
         .map((f) => `/${f}`)
         .sort();
-      const plates = readdirSync('public/plates')
+      const plates = (existsSync('public/plates') ? readdirSync('public/plates') : [])
         .filter((f) => f.endsWith('-thumb.webp') || f === 'room.webp')
         .map((f) => `/plates/${f}`)
         .sort();

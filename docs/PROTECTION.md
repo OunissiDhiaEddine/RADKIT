@@ -1,6 +1,12 @@
 # Protection against copying
 
-RADKIT is proprietary (see [LICENSE](../LICENSE)). These layers keep the code, the 3D data and the models from being copied or re-hosted.
+RADKIT is source-available (see [LICENSE](../LICENSE)): anyone can read the code on GitHub, but nobody may deploy or redistribute it without the author's written permission. These layers keep the 3D data and the models private and stop copies from being re-hosted.
+
+## 0. Private assets are not in the repository
+
+The rendered 3D plates (`public/plates`), the converted 3D body mesh (`src/three/body.bin`) and the AI model weights (`public/models`) live in a private repository (`scripts/assets.json`). `scripts/fetch-assets.mjs` downloads them before `dev` and `build`, using the `ASSETS_GITHUB_TOKEN` environment variable (a fine-grained GitHub token with read-only "Contents" access to that repository only). On Vercel the build stops if the token is missing.
+
+After re-rendering plates or retraining a model, commit the new files to the private assets repository (same folder layout: `plates/`, `models/`, `three/body.bin`). Pin `ref` in `scripts/assets.json` to a commit for reproducible builds.
 
 ## 1. Only approved users can download the app
 
@@ -41,8 +47,8 @@ Generate one with `openssl rand -base64 48`.
 
 ## 5. Repository
 
-The GitHub repository is private. Vercel keeps deploying from it.
+The code repository is public on purpose. Its history was cleaned so no commit contains the private assets.
 
 ## Limits
 
-No web app can be made impossible to copy: an approved user's browser has to receive the files to run them. These layers stop anonymous visitors and casual re-hosting, and make the ownership clear. Versions published before the licence change (under GPL-3.0, before 19 December 2026) stay under that licence for anyone who already obtained them.
+No web app can be made impossible to copy: an approved user's browser has to receive the files to run them. These layers stop anonymous visitors and casual re-hosting, and make the ownership clear. The 3D scene definitions (`src/three/scenes`) and the render scripts are public code, so a determined person could re-render similar plates from the CC0 base mesh; the licence forbids it. Versions published before the licence change (under GPL-3.0, before 19 December 2026) stay under that licence for anyone who already obtained them.

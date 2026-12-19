@@ -1,29 +1,33 @@
 RADKIT
 Copyright (c) 2026 Dhia Eddine Ounissi. All rights reserved.
 
-PROPRIETARY AND CONFIDENTIAL
+SOURCE-AVAILABLE, NOT OPEN SOURCE
 
-This repository and everything in it, including the source code, the clinical
-content (projections, positioning instructions, exposure values, image criteria),
-the 3D scenes, the converted 3D body mesh, the rendered plates and images, the
-trained or fine-tuned model weights, the test kits, the documentation and the
-design (together, "the Software"), are the property of Dhia Eddine Ounissi.
+The source code in this repository is published so that people can read it and
+learn from it. Publishing it does not grant a licence to use it.
 
-No licence is granted. Without the prior written permission of the copyright
-holder, you may not, in whole or in part:
+You MAY:
+  - read and study the source code;
+  - fork it on GitHub, to the extent GitHub's Terms of Service allow, for viewing;
+  - quote short excerpts for discussion, review or teaching, with credit to
+    "RADKIT by Dhia Eddine Ounissi" and a link to this repository.
 
-  - copy, clone, download or mirror the Software, except as needed to view it
-    where the copyright holder has given you access;
-  - modify it or create derivative works from it;
-  - deploy, host, publish or make it available to others, under any name;
-  - distribute, sell, sublicense or rent it;
-  - extract the 3D data, plates, models or content for use elsewhere, including
-    to train other models;
+You may NOT, without the prior written permission of the copyright holder:
+  - deploy, host, run as a service or make RADKIT available to others, in whole
+    or in part, under any name or address;
+  - distribute, publish, sell, sublicense or rent it or a modified version;
+  - create derivative works from it for any of the above;
   - remove or alter this notice or any credit to the author.
 
-People the copyright holder has approved may use the hosted application at
-https://radkit.vercel.app for their own professional reference, under the
-conditions shown in the application. That access can be withdrawn at any time.
+PRIVATE ASSETS
+The rendered 3D plates and images, the 3D body mesh as converted for RADKIT and
+the trained or fine-tuned model weights are not in this repository and are not
+covered by any permission above. They may not be copied, extracted, reused or
+used to train other models.
+
+The approved users of the hosted application at https://radkit.vercel.app may
+use it for their own professional reference, under the conditions shown in the
+application. That access can be withdrawn at any time.
 
 Third-party components keep their own licences, listed in public/licenses.txt
 (served at /licenses.txt). Nothing in this notice limits the rights those
