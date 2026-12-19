@@ -20,7 +20,7 @@ def images():
         d = os.path.join(DATA, ds)
         if not os.path.isdir(d):
             continue
-        files = sorted(f for f in os.listdir(d) if f.endswith(".png"))
+        files = sorted(f for f in os.listdir(d) if f.endswith((".png", ".jpg")))
         if ds == "nih":
             files = sorted(nih_val(files))[: int(os.environ.get("EXTRACT_NIH_LIMIT", "3000"))]
         out += [(ds, os.path.join(d, f)) for f in files]

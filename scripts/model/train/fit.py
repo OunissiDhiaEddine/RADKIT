@@ -209,8 +209,9 @@ def nih_labels(names):
     with open(path) as f:
         for row in csv.DictReader(f):
             lab[row["Image Index"]] = set(row["Finding Labels"].split("|"))
-    return np.array([[1 if L in lab.get(n, set()) else 0 for L in NIH14] for n in names]), \
-        np.array([n in lab for n in names])
+    keys = [n[:-4] + ".png" for n in names]  # films may be stored as .jpg
+    return np.array([[1 if L in lab.get(k, set()) else 0 for L in NIH14] for k in keys]), \
+        np.array([k in lab for k in keys])
 
 
 def findings(d, S, lines):

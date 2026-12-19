@@ -81,6 +81,18 @@ class Cache:
         return {**self.__dict__, "mm": None}
 
 
+class Files:
+    """Reads and squares each film on demand (used for 512 px, where a full cache would not fit on disk)."""
+
+    def __init__(self, paths, side):
+        self.paths = {os.path.basename(p): p for p in paths}
+        self.side = side
+
+    def __getitem__(self, name):
+        im = load_grey(self.paths[name], self.side * 2)
+        return np.asarray(square(im).resize((self.side, self.side), Image.BILINEAR))
+
+
 class Films(Dataset):
     """Returns (clean, photo-like) tensors, the NIH labels and a label mask."""
 
@@ -127,8 +139,9 @@ def nih_items(d):
             lab[row["Image Index"]] = set(row["Finding Labels"].split("|"))
     items = []
     for fn in sorted(os.listdir(d)):
-        if fn.endswith(".png") and fn in lab:
-            y = [1.0 if L in lab[fn] else 0.0 for L in LABELS]
+        key = fn[:-4] + ".png"  # labels are keyed by the original .png name; films may be stored as .jpg
+        if fn.endswith((".png", ".jpg")) and key in lab:
+            y = [1.0 if L in lab[key] else 0.0 for L in LABELS]
             mask = [1.0 if L in NIH14 else 0.0 for L in LABELS]
             items.append((fn, y, mask, fn.split("_")[0]))
     return items
@@ -189,7 +202,9 @@ def main():
     print(f"train {len(train)}  val {len(val)}  tb-external {len(tb)}")
 
     side = int(size * 1.15)
-    cache = build_cache([os.path.join(DATA, "nih", n) for n, *_ in train + val] + [p for p, _ in tb], side)
+    paths = [os.path.join(DATA, "nih", n) for n, *_ in train + val] + [p for p, _ in tb]
+    # 224 px: one shared uint8 file (fast). 512 px: decode each film on the fly (the file would be ~40 GB).
+    cache = build_cache(paths, side) if size <= 256 else Files(paths, side)
     zeros = [0.0] * len(LABELS)
     tb_items = [(os.path.basename(p), zeros, zeros) for p, _ in tb]
     tb_y = np.array([y for _, y in tb])
