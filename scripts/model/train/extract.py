@@ -10,15 +10,20 @@ import time
 import numpy as np
 from PIL import Image
 
-from common import DATA, SPECS, TTA, load_grey, sessions, view
+from common import DATA, SPECS, TTA, load_grey, nih_val, sessions, view
 
 
 def images():
+    """TB sets, plus the NIH films of held-out patients only (never seen by the fine-tuned models)."""
     out = []
     for ds in ("shenzhen", "montgomery", "nih"):
         d = os.path.join(DATA, ds)
-        if os.path.isdir(d):
-            out += [(ds, os.path.join(d, f)) for f in sorted(os.listdir(d)) if f.endswith(".png")]
+        if not os.path.isdir(d):
+            continue
+        files = sorted(f for f in os.listdir(d) if f.endswith(".png"))
+        if ds == "nih":
+            files = sorted(nih_val(files))[: int(os.environ.get("EXTRACT_NIH_LIMIT", "3000"))]
+        out += [(ds, os.path.join(d, f)) for f in files]
     return out
 
 
@@ -28,8 +33,8 @@ def negatives():
     try:
         from skimage import data
         for name in ("astronaut", "camera", "coffee", "chelsea", "rocket", "horse", "moon", "page", "text",
-                     "coins", "clock", "hubble_deep_field", "immunohistochemistry", "logo", "motorcycle_left",
-                     "grass", "gravel", "brick", "retina", "colorwheel", "cat", "eagle"):
+                     "coins", "clock", "hubble_deep_field", "immunohistochemistry", "logo",
+                     "grass", "gravel", "brick", "colorwheel", "cat"):  # bundled with scikit-image: no download
             try:
                 a = getattr(data, name)()
             except Exception:

@@ -13,8 +13,8 @@ DATA = os.environ.get("RADKIT_DATA", os.path.join(ROOT, ".data"))
 TTA = [(0, 1.0), (5, 1.0), (-5, 1.0), (0, 0.9)]
 
 SPECS = {
-    "dense": {"file": "xrv-densenet121-all.v2.onnx", "size": 224},
-    "res": {"file": "xrv-resnet50-512-all.v1.onnx", "size": 512},
+    "dense": {"file": os.environ.get("DENSE_FILE", "xrv-densenet121-all.v2.onnx"), "size": 224},
+    "res": {"file": os.environ.get("RES_FILE", "xrv-resnet50-512-all.v1.onnx"), "size": 512},
 }
 LABELS = ["Atelectasis", "Consolidation", "Infiltration", "Pneumothorax", "Edema", "Emphysema", "Fibrosis",
           "Effusion", "Pneumonia", "Pleural_Thickening", "Cardiomegaly", "Nodule", "Mass", "Hernia",
@@ -25,6 +25,16 @@ OP = {
     "res": [0.5157, 0.50445, 0.53788, 0.50724, 0.50251, 0.50353, 0.50381, 0.51863, 0.50782, 0.50725, 0.50563,
             0.51071, 0.50539, 0.50208, None, 0.50806, 0.51385, None],
 }
+
+
+def nih_val(filenames, frac=10):
+    """NIH files of the held-out patients (1 in `frac`, fixed seed). Shared by train_robust.py and extract.py,
+    so evaluation never uses a film the fine-tuned models trained on."""
+    import random
+    patients = sorted({f.split("_")[0] for f in filenames})
+    random.Random(0).shuffle(patients)
+    val = set(patients[: max(1, len(patients) // frac)])
+    return {f for f in filenames if f.split("_")[0] in val}
 
 
 def sessions():

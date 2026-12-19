@@ -8,3 +8,4 @@ dev-dist
 public/ocr
 .data
 .venv-model
+__pycache__/
