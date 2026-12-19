@@ -28,8 +28,9 @@ Setup and administration: [docs/ACCESS.md](docs/ACCESS.md).
 
 ## Incidence finder
 
-- 40 projections across 14 body parts (chest, abdomen, shoulder, elbow, forearm, wrist, hand, pelvis/hip, knee, ankle, foot, cervical and lumbar spine, skull and sinuses), including French eponyms (Blondeau, Hirtz, Lamy, Lequesne, Schuss, Lauenstein…).
-- Every plate is drawn in code from one drawing kit (`src/illustrations`), so all illustrations share the same style and follow the light/dark theme.
+- 74 projections across 19 body parts (chest, ribs and sternum, abdomen, shoulder, arm, elbow, forearm, wrist, hand, pelvis/hip, thigh, knee, leg, ankle, foot, cervical, thoracic and lumbar spine, skull and face), including French eponyms (Blondeau, Hirtz, Lamy, Lequesne, Schuss, Lauenstein, Worms, Béclère…).
+- Pick a region on an interactive 3D body (`src/three/picker.ts`): the camera glides to it and its projections slide in. The flat body map stays as a fallback when WebGL is missing.
+- Every plate is a 3D scene (`src/three/scenes`) on one CC0 human model, pre-rendered to WebP (`public/plates`); each projection can also be opened in an interactive 3D viewer.
 - Search accepts French and English names and eponyms, without accents (e.g. `blondeau`, `waters`, `scapho`, `profil genou`).
 - Favourites and recently viewed projections are stored on the device.
 
@@ -68,7 +69,7 @@ npm run dev                  # http://localhost:5173
 npm run build                # type-check + production build in dist/
 npm run preview              # serve the production build
 npm run typecheck            # type-check only
-npm run check:content        # validates every incidence (FR + EN, exposure ranges, illustration present)
+npm run check:content        # validates every incidence (FR + EN, exposure ranges, 3D scene and plates present)
 npm run check:handwriting    # runs sample requests through the request matcher
 node scripts/icons.cjs       # regenerates the PWA icons (needs Playwright)
 ```
@@ -91,9 +92,10 @@ Model files in `public/models` are cached for a year, so a changed model needs a
 ## Adding or editing an incidence
 
 1. Add the entry in `src/content/incidences/*.ts` (every text is `t('français', 'English')`).
-2. Draw its plate(s) in `src/illustrations/plates/*.tsx` with the kit primitives (`Plate`, `XRay`, `Detector`, `Cross`, `Field`, `Angle`, mannequins from `anatomy.tsx`).
-3. Register the plates in `src/illustrations/index.ts`.
-4. Run `npm run check:content`.
+2. Describe its 3D scene in `src/three/scenes/*.ts` (pose, IK targets, equipment, detector, central ray, field, angle arcs, landmarks).
+3. Preview it: `npm run dev`, then open `/render.html` and call `renderPlate('<id>', 0)` in the console (or `node scripts/3d/sheet.cjs out.png <id>` with the dev server on port 5199).
+4. Render the plates: `npm run render:plates -- <id>` (headless Chromium, software WebGL is fine).
+5. Run `npm run check:content`.
 
 ## Project structure
 
@@ -104,7 +106,8 @@ src/
   components/       layout, body map, plate view, update prompt, logo
   content/          incidence data (FR/EN), body parts and regions
   handwriting/      request reader: photo preparation, OCR, handwriting model, request matcher
-  illustrations/    drawing kit, anatomy builders, plates per region
+  illustrations/    2D drawing kit and mannequin (fallback body map)
+  three/            3D engine: body mesh, studio, equipment, scenes, body picker, 3D viewer
   lib/              search, local storage (favourites, recent, theme), Supabase client
   pages/            Home, Finder, PartPage, Detail, Camera, Handwriting, Settings, Admin, NotFound
   i18n.tsx          language provider and UI strings

@@ -1,11 +1,12 @@
 import { Search, X } from 'lucide-react';
-import { useMemo } from 'react';
+import { Suspense, lazy, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BodyMap } from '../components/BodyMap';
 import { incidencesByPart, parts, regions } from '../content';
 import { useT } from '../i18n';
 import { searchIncidences } from '../lib/search';
 import { IncRow } from './Home';
+
+const BodyPicker = lazy(() => import('../three/BodyPicker'));
 
 export function SearchBox({ value, onChange, autoFocus }: { value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
   const tr = useT();
@@ -55,10 +56,11 @@ export function Finder() {
         )
       ) : (
         <div className="finder">
-          <div className="card bodymap-wrap hide-sm">
-            <BodyMap />
-          </div>
+          <Suspense fallback={<div className="picker" />}>
+            <BodyPicker />
+          </Suspense>
           <div>
+            <h2 className="section-title">{tr('allParts')}</h2>
             {regions.map((r) => (
               <section key={r.id} className="region">
                 <h2>{tr(r.name)}</h2>

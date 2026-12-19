@@ -10,7 +10,9 @@ export type RegionId = 'trunk' | 'upper' | 'lower' | 'spine' | 'head';
 
 export type PartId =
   | 'chest'
+  | 'ribs'
   | 'abdomen'
+  | 'arm'
   | 'hand'
   | 'wrist'
   | 'forearm'
@@ -19,8 +21,11 @@ export type PartId =
   | 'foot'
   | 'ankle'
   | 'knee'
+  | 'leg'
+  | 'thigh'
   | 'hip'
   | 'cspine'
+  | 'tspine'
   | 'lspine'
   | 'skull';
 

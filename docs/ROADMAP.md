@@ -3,8 +3,8 @@
 ## Phase 1: PWA + incidence finder (done)
 
 - Installable, offline PWA, FR/EN, light/dark, static hosting on Vercel.
-- 40 projections with code-drawn plates and full bilingual content.
-- Next content candidates: thoracic spine, sacrum/coccyx, ribs, sternum, hand lateral and fingers, thumb, humerus, femur, tibia/fibula, AC joints (Zanca), shoulder Garth/Bernageau, hip cross-table (Arcelin), knee notch view, cervical obliques and flexion/extension, lumbar obliques, facial bones, nasal bones, mandible, paediatric notes.
+- 74 projections with pre-rendered 3D plates, a 3D viewer and full bilingual content; 3D body picker.
+- Next content candidates: fingers, shoulder Garth/Bernageau, scapula, patella, toes, facial bones (orbits, zygomatic arches), TMJ, full spine / long-leg views, paediatric notes.
 
 ## Phase 2 (beta): diagnosis camera
 
