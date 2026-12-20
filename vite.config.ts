@@ -22,6 +22,7 @@ function protectedFileList(): Plugin {
       const plates = (existsSync('public/plates') ? readdirSync('public/plates') : [])
         .filter((f) => f.endsWith('-thumb.webp') || f === 'room.webp')
         .map((f) => `/plates/${f}`)
+        .concat((existsSync('public/refs') ? readdirSync('public/refs') : []).filter((f) => f.endsWith('.webp')).map((f) => `/refs/${f}`))
         .sort();
       this.emitFile({ type: 'asset', fileName: 'protected-files.json', source: JSON.stringify({ app, plates }) });
     }
@@ -60,7 +61,7 @@ export default defineConfig({
         // and src/lib/offline.ts fills these caches in the background once access is granted.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/models\//, /^\/api\//, /^\/ocr\//],
+        navigateFallbackDenylist: [/^\/models\//, /^\/api\//, /^\/ocr\//, /^\/licenses\.txt$/],
         // The request reader's OCR engine (≈8 MB) is only fetched when that tool is used, then kept for offline use.
         globIgnores: ['ocr/**', 'assets/p/**', 'protected-files.json'],
         // The AI runtime (≈15 MB) is fetched only when the diagnosis camera is used, then kept offline.
@@ -69,6 +70,11 @@ export default defineConfig({
             urlPattern: ({ url }) => url.pathname.startsWith('/assets/p/'),
             handler: 'CacheFirst',
             options: { cacheName: 'radkit-app' }
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/refs/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'radkit-plates', expiration: { maxEntries: 400 } }
           },
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/plates/'),

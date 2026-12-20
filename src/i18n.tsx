@@ -45,6 +45,9 @@ const ui = {
   collimation: { fr: 'Collimation', en: 'Collimation' },
   exposure: { fr: 'Constantes indicatives', en: 'Indicative exposure factors' },
   criteria: { fr: 'Critères de réussite', en: 'Image quality criteria' },
+  refTitle: { fr: 'Cliché réel de référence', en: 'Real reference radiograph' },
+  refAlt: { fr: 'Radiographie réelle de cette incidence, correctement réalisée', en: 'Real radiograph of this projection, correctly performed' },
+  refEnlarge: { fr: 'Agrandir le cliché de référence', en: 'Enlarge the reference radiograph' },
   pathologies: { fr: 'Ce que recherche le médecin', en: 'What the doctor is looking for' },
   tips: { fr: 'Conseils pratiques', en: 'Practical tips' },
   kv: { fr: 'Tension', en: 'Voltage' },
@@ -183,6 +186,20 @@ const ui = {
   refresh: { fr: 'Actualiser', en: 'Refresh' },
   rightsReserved: { fr: 'Tous droits réservés', en: 'All rights reserved' },
   licences: { fr: 'Licences tierces', en: 'Third-party licences' },
+  licenceLink: { fr: 'Licence et crédits', en: 'Licence and credits' },
+  licenceTitle: { fr: 'Licence et crédits', en: 'Licence and credits' },
+  licenceRadkit: { fr: 'Licence de RADKIT', en: 'RADKIT licence' },
+  licenceSummary: {
+    fr: "RADKIT n'est pas un logiciel libre. Son code source est publié pour être lu, mais personne ne peut l'héberger, le déployer, le redistribuer ou en faire une version dérivée sans l'autorisation écrite de son auteur. Les planches 3D, le modèle 3D converti et les modèles d'IA sont privés. Texte complet (en anglais) :",
+    en: 'RADKIT is not open source. Its source code is published to be read, but nobody may host, deploy, redistribute it or make a derived version without the written permission of its author. The 3D plates, the converted 3D body and the AI models are private. Full text:'
+  },
+  licenceRefs: { fr: 'Clichés réels de référence', en: 'Real reference radiographs' },
+  licenceRefsText: {
+    fr: "Les radiographies de référence affichées à côté des critères de réussite sont des clichés réels anonymisés, issus de Wikimedia Commons. Elles ne sont pas couvertes par la licence de RADKIT et gardent chacune leur propre licence libre (CC0, domaine public ou Creative Commons), avec les auteurs ci-dessous.",
+    en: "The reference radiographs shown beside the success criteria are real, anonymised images from Wikimedia Commons. RADKIT's licence does not cover them: each keeps its own free licence (CC0, public domain or Creative Commons), with the authors below."
+  },
+  source: { fr: 'Source', en: 'Source' },
+  back: { fr: 'Retour', en: 'Back' },
   copyNotice: {
     fr: 'Toute copie, redistribution ou remise en ligne sans autorisation écrite est interdite.',
     en: 'Copying, redistributing or re-hosting it without written permission is prohibited.'

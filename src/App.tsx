@@ -1,8 +1,10 @@
 import { RefreshCw, WifiOff } from 'lucide-react';
 import { Component, lazy, Suspense, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Gate, GateShell, Splash } from './access/Gate';
 import { ensureUnlocked } from './access/unlock';
 import { useT } from './i18n';
+import { Licence } from './pages/Licence';
 
 // Everything behind the gate is a separate download that the server only hands to approved users.
 const Protected = lazy(() => ensureUnlocked().then(() => import('./Protected')));
@@ -39,6 +41,13 @@ class LoadBoundary extends Component<{ children: ReactNode }, { failed: boolean 
 }
 
 export function App() {
+  // The licence and credits are public: shown to everyone, signed in or not.
+  if (useLocation().pathname === '/licence')
+    return (
+      <GateShell>
+        <Licence />
+      </GateShell>
+    );
   return (
     <Gate>
       <LoadBoundary>

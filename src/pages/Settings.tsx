@@ -70,9 +70,7 @@ export function Settings() {
             <p>{tr('aboutText')}</p>
             <p>
               © {YEAR} {AUTHOR}. {tr('rightsReserved')}. {tr('copyNotice')}{' '}
-              <a href="/licenses.txt" target="_blank" rel="noopener">
-                {tr('licences')}
-              </a>
+              <Link to="/licence">{tr('licenceLink')}</Link>
             </p>
             <p>
               {tr('version')} {__APP_VERSION__}

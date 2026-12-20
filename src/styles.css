@@ -2635,3 +2635,170 @@ main {
 .gate .credit {
   margin: 0 auto calc(16px + env(safe-area-inset-bottom));
 }
+
+/* ───────────────────────── Real reference radiograph (beside the success criteria) ───────────────────────── */
+.crit-body {
+  display: grid;
+  gap: 14px;
+}
+.ref-xray {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.ref-img {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #000;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.ref-img img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 440px;
+}
+.ref-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.ref-xray figcaption {
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+}
+.ref-xray figcaption b {
+  font-weight: 600;
+}
+.ref-note {
+  color: var(--text-2);
+}
+.ref-credit,
+.ref-overlay-credit {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.ref-credit a,
+.ref-overlay-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.ref-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.94);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
+  cursor: zoom-out;
+}
+.ref-overlay img {
+  max-width: 100%;
+  max-height: calc(100dvh - 80px);
+  object-fit: contain;
+  cursor: default;
+}
+.ref-overlay-credit {
+  color: rgba(255, 255, 255, 0.6);
+  padding-top: 8px;
+  cursor: default;
+}
+.ref-close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+}
+
+/* ───────────────────────── Licence and credits (public page) ───────────────────────── */
+.licence {
+  width: 100%;
+  max-width: 820px;
+  display: grid;
+  gap: 12px;
+}
+.licence h1 {
+  font-size: 24px;
+  margin: 4px 0 0;
+}
+.licence .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text-2);
+  text-decoration: none;
+  width: fit-content;
+}
+.licence-text {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 420px;
+  overflow: auto;
+}
+.licence-refs {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.licence-refs li {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.licence-refs li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.licence-refs span {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.licence-refs a {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
