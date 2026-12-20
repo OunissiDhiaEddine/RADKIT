@@ -9,3 +9,5 @@ public/ocr
 .data
 .venv-model
 __pycache__/
+# Model files live in the private RADKIT-assets repo
+public/models

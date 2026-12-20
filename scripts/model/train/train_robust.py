@@ -183,8 +183,14 @@ def trained_lung(m, kind):
 
 
 LOGS = os.environ.get("RADKIT_LOGS", DATA)
+CKPT = os.environ.get("RADKIT_CKPT", DATA)  # resume files; on Kaggle, a folder kept in the notebook's output
 PAUSE = os.path.join(LOGS, "PAUSE")  # control.ps1 creates it; training saves and stops at the next step
 PAUSED_EXIT = 3
+DEADLINE = float(os.environ.get("RADKIT_DEADLINE", "0"))  # unix time; Kaggle sessions end after 12 h
+
+
+def must_pause():
+    return os.path.exists(PAUSE) or (DEADLINE and time.time() > DEADLINE)
 
 
 def status(**kw):
@@ -290,7 +296,8 @@ def main():
     best, best_r, hist, start, skip, tot = None, None, [], 0, 0, 0.0
     # Recipe tag: a checkpoint is only resumed by the same settings.
     recipe = f"e{a.epochs}-lr{a.lr:g}-lw{a.label_weight:g}-cs{a.clean_share:g}-b{batch}-n{len(train)}"
-    ckpt = os.path.join(DATA, f"ckpt_{kind}.{recipe}.pt")
+    os.makedirs(CKPT, exist_ok=True)
+    ckpt = os.path.join(CKPT, f"ckpt_{kind}.{recipe}.pt")
     if os.path.exists(ckpt):
         c = torch.load(ckpt, map_location="cpu", weights_only=False)
         student.load_state_dict(c["student"])
@@ -327,7 +334,7 @@ def main():
         t0 = time.time()
         for j, (clean, photo, y, mask) in enumerate(train_dl):
             i = skip + j
-            if os.path.exists(PAUSE):
+            if must_pause():
                 save(ep, i, tot)
                 show("paused", epoch=ep + 1, step=i)
                 print(f"paused at epoch {ep + 1} step {i}; saved", flush=True)

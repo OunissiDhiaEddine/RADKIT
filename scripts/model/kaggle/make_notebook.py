@@ -1,0 +1,166 @@
+"""Builds radkit-train.ipynb (the Kaggle notebook) from the cells below. Edit here, then run:
+
+    python scripts/model/kaggle/make_notebook.py
+"""
+import json
+import os
+
+MD, CODE = "markdown", "code"
+
+CELLS = [
+    (MD, """# RADKIT: make the chest X-ray models robust to phone photos
+
+Runs on Kaggle's free GPU. Nothing to install on your computer.
+
+**Before running** (right-hand panel):
+1. **Session options > Accelerator:** `GPU T4 x2`. Not P100: current PyTorch no longer supports it.
+2. **Session options > Internet:** on (needs a verified phone number).
+3. **Add Input:** `NIH Chest X-rays` (by National Institutes of Health Chest X-Ray Dataset) and
+   `Pulmonary Chest X-Ray Abnormalities` (the Shenzhen + Montgomery TB sets, by kmader).
+4. Optional: your CheXphoto copy (real phone photos), to score the models on real photos.
+
+**Run:** *Save Version > Save & Run All (Commit)*. It runs in the background, so you can close the tab.
+It takes about 6-8 hours. When the version finishes, open it and download **radkit-results.zip** from Output.
+
+**If it stops at the 12-hour limit:** it pauses itself first. Open the notebook, *Add Input > Your Work >
+Notebook Output* of the stopped version, and run again: it continues where it stopped."""),
+    (CODE, """# Settings
+REPO = "https://github.com/OunissiDhiaEddine/RADKIT.git"
+BRANCH = "claude/project-thread-ief3pk"
+EPOCHS = 4
+MODELS = ["dense", "res"]      # DenseNet-121 (fast mode), ResNet-50 512 px (precision mode)
+SESSION_HOURS = 11.25           # pause before Kaggle's 12 h limit, leaving time to save the output"""),
+    (CODE, """import os, shutil, subprocess, sys, time, glob, json
+T0 = time.time()
+os.environ["RADKIT_DEADLINE"] = str(T0 + SESSION_HOURS * 3600 - 45 * 60)  # training pauses here (eval + saving after)
+
+def run(cmd, ok=(0,)):
+    \"\"\"Run a command and stream its output into the notebook log. Returns the exit code.\"\"\"
+    print("$", " ".join(cmd), flush=True)
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    for line in p.stdout:
+        if "Warning" not in line:
+            print(line, end="", flush=True)
+    p.wait()
+    if p.returncode not in ok:
+        raise SystemExit(f"failed ({p.returncode}): {' '.join(cmd)}")
+    return p.returncode
+
+run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv"])
+import torch
+assert torch.cuda.is_available(), "No GPU: set Accelerator to GPU T4 x2 and run again."
+cap = torch.cuda.get_device_capability(0)
+assert cap >= (7, 0), f"GPU {torch.cuda.get_device_name(0)} is too old for this PyTorch: choose GPU T4 x2."
+print("torch", torch.__version__, torch.cuda.get_device_name(0))"""),
+    (CODE, """# Code and packages (pinned to the branch; the repository is public)
+W = "/kaggle/working"
+SRC = "/kaggle/src/RADKIT"
+if not os.path.exists(SRC):
+    run(["git", "clone", "--depth", "1", "-b", BRANCH, REPO, SRC])
+run(["git", "-C", SRC, "log", "-1", "--format=%h %s"])
+run([sys.executable, "-m", "pip", "install", "-q", "torchxrayvision", "onnx", "onnxruntime", "scikit-image"])
+
+# Scratch space: the biggest local disk (not kept). Kept output: /kaggle/working (20 GB max).
+cands = [d for d in ("/kaggle/temp", "/tmp") if os.path.isdir(d)]
+SCRATCH = max(cands, key=lambda d: shutil.disk_usage(d).free)
+free = shutil.disk_usage(SCRATCH).free / 1e9
+print(f"scratch {SCRATCH}: {free:.0f} GB free")
+assert free > 20, "Need about 20 GB of scratch disk."
+os.environ.update({
+    "RADKIT_DATA": f"{SCRATCH}/radkit-data",
+    "RADKIT_LOGS": f"{W}/logs",
+    "RADKIT_CKPT": f"{W}/ckpt",
+    "XRV_CACHE": f"{SCRATCH}/xrv/",
+    "PYTHONUNBUFFERED": "1",
+})
+for d in ("RADKIT_DATA", "RADKIT_LOGS", "RADKIT_CKPT", "XRV_CACHE"):
+    os.makedirs(os.environ[d], exist_ok=True)
+os.makedirs(f"{SRC}/public/models", exist_ok=True)
+os.makedirs(f"{W}/results", exist_ok=True)
+
+# Resume: progress from an earlier run of this notebook, attached as input
+for f in glob.glob("/kaggle/input/**/ckpt/ckpt_*.pt", recursive=True):
+    dst = os.path.join(os.environ["RADKIT_CKPT"], os.path.basename(f))
+    if not os.path.exists(dst):
+        print("resume file", f); shutil.copy(f, dst)
+for f in glob.glob("/kaggle/input/**/results/*", recursive=True):
+    dst = os.path.join(f"{W}/results", os.path.basename(f))
+    if os.path.isfile(f) and not os.path.exists(dst):
+        print("earlier result", f); shutil.copy(f, dst)
+for f in glob.glob(f"{W}/results/*.onnx"):
+    shutil.copy(f, f"{SRC}/public/models/")"""),
+    (CODE, """# Data: NIH (112k films) + TB sets, shrunk to 640 px JPEG in scratch (about 30 min)
+TRAIN = f"{SRC}/scripts/model/train"
+run([sys.executable, f"{SRC}/scripts/model/kaggle/prep.py", "/kaggle/input"])
+
+# The app's original models, rebuilt from the published weights (same files the app ships)
+os.chdir(SRC)
+run([sys.executable, "scripts/model/export_xrv.py"])"""),
+    (CODE, """# Robust fine-tuning: DenseNet (about 1 h), then ResNet (about 3-4 h)
+paused = False
+for m in MODELS:
+    if os.path.exists(f"{W}/results/MODEL_EVAL_ROBUST_{m}.md"):
+        print(m, "already finished in an earlier run"); continue
+    code = run([sys.executable, f"{TRAIN}/train_robust.py", "--model", m, "--epochs", str(EPOCHS), "--workers", "4"],
+               ok=(0, 3))
+    if code == 3:
+        paused = True
+        print("\\nPAUSED before the session limit. Progress is saved in the output (ckpt/). "
+              "Attach this version's output as input and run again to continue.")
+        break
+    shutil.copy(f"{SRC}/docs/MODEL_EVAL_ROBUST_{m}.md", f"{W}/results/")
+    for f in glob.glob(f"{SRC}/public/models/*-robust.v1.onnx"):
+        shutil.copy(f, f"{W}/results/")"""),
+    (CODE, """# TB detector + chest X-ray check, trained on the (robust, if kept) models' outputs (about 1 h)
+if not paused:
+    if os.path.exists(f"{SRC}/public/models/xrv-densenet121-robust.v1.onnx"):
+        os.environ["DENSE_FILE"] = "xrv-densenet121-robust.v1.onnx"
+    if os.path.exists(f"{SRC}/public/models/xrv-resnet50-512-robust.v1.onnx"):
+        os.environ["RES_FILE"] = "xrv-resnet50-512-robust.v1.onnx"
+    os.chdir(TRAIN)
+    run([sys.executable, "extract.py"])
+    run([sys.executable, "fit.py"])
+    os.chdir(SRC)
+    for f in ["public/models/tb-head.v1.json", "public/models/cxr-gate.v1.json", "public/models/cxr-gate.v1.bin",
+              "docs/MODEL_EVAL.md"]:
+        shutil.copy(f, f"{W}/results/")"""),
+    (CODE, """# Optional: real phone photos (CheXphoto), if attached
+if not paused:
+    roots = [d for d in glob.glob("/kaggle/input/*") if glob.glob(f"{d}/**/*.csv", recursive=True)
+             and "chexphoto" in d.lower()]
+    if roots:
+        os.chdir(TRAIN)
+        run([sys.executable, "eval_photos.py", roots[0], "3000"])
+        os.chdir(SRC)
+        shutil.copy("docs/MODEL_EVAL_PHOTOS.md", f"{W}/results/")
+    else:
+        print("CheXphoto not attached: skipped")"""),
+    (CODE, """# Results to download: radkit-results.zip (models, TB detector, X-ray check, reports)
+shutil.make_archive(f"{W}/radkit-results", "zip", f"{W}/results")
+for f in sorted(os.listdir(f"{W}/results")):
+    print(f"{os.path.getsize(f'{W}/results/{f}') / 1e6:8.1f} MB  {f}")
+for f in sorted(glob.glob(f"{W}/results/*.md")):
+    print("\\n" + open(f).read())
+print(f"\\n{'PAUSED: run again with this output attached' if paused else 'FINISHED'} "
+      f"after {(time.time() - T0) / 3600:.1f} h")"""),
+]
+
+
+def main():
+    nb = {"nbformat": 4, "nbformat_minor": 5,
+          "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"},
+                       "language_info": {"name": "python"}},
+          "cells": []}
+    for i, (kind, src) in enumerate(CELLS):
+        c = {"cell_type": kind, "id": f"c{i}", "metadata": {}, "source": src.splitlines(keepends=True)}
+        if kind == CODE:
+            c.update(execution_count=None, outputs=[])
+        nb["cells"].append(c)
+    out = os.path.join(os.path.dirname(__file__), "radkit-train.ipynb")
+    with open(out, "w") as f:
+        json.dump(nb, f, indent=1)
+    print("wrote", out)
+
+
+if __name__ == "__main__":
+    main()
