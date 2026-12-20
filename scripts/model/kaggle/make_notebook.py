@@ -54,18 +54,17 @@ assert cap >= (7, 0), f"GPU {torch.cuda.get_device_name(0)} is too old for this 
 print("torch", torch.__version__, torch.cuda.get_device_name(0))"""),
     (CODE, """# Code and packages (pinned to the branch; the repository is public)
 W = "/kaggle/working"
-SRC = "/kaggle/src/RADKIT"
-if not os.path.exists(SRC):
-    run(["git", "clone", "--depth", "1", "-b", BRANCH, REPO, SRC])
-run(["git", "-C", SRC, "log", "-1", "--format=%h %s"])
-run([sys.executable, "-m", "pip", "install", "-q", "torchxrayvision", "onnx", "onnxruntime", "scikit-image"])
-
-# Scratch space: the biggest local disk (not kept). Kept output: /kaggle/working (20 GB max).
-cands = [d for d in ("/kaggle/temp", "/tmp") if os.path.isdir(d)]
+# Scratch space: the biggest writable local disk (not kept). Kept output: /kaggle/working (20 GB max).
+cands = [d for d in ("/kaggle/temp", "/tmp") if os.path.isdir(d) and os.access(d, os.W_OK)]
 SCRATCH = max(cands, key=lambda d: shutil.disk_usage(d).free)
 free = shutil.disk_usage(SCRATCH).free / 1e9
 print(f"scratch {SCRATCH}: {free:.0f} GB free")
 assert free > 20, "Need about 20 GB of scratch disk."
+SRC = f"{SCRATCH}/RADKIT"  # /kaggle/src is read-only
+if not os.path.exists(SRC):
+    run(["git", "clone", "--depth", "1", "-b", BRANCH, REPO, SRC])
+run(["git", "-C", SRC, "log", "-1", "--format=%h %s"])
+run([sys.executable, "-m", "pip", "install", "-q", "torchxrayvision", "onnx", "onnxruntime", "scikit-image"])
 os.environ.update({
     "RADKIT_DATA": f"{SCRATCH}/radkit-data",
     "RADKIT_LOGS": f"{W}/logs",
