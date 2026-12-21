@@ -112,8 +112,12 @@ export function tbScore(head: TbHead, a: Analysis): TbResult | null {
   return { score: p, threshold: stats.threshold, flagged: p >= stats.threshold, stats };
 }
 
+/** Above threshold × FAR the image is clearly not a chest film and the results are hidden. Between the two,
+ *  results are shown with a warning: films from other hospitals and phone photos often land just above the threshold. */
+const FAR = 1.35;
+
 /** Distance of the DenseNet features to the chest-film distribution; above the threshold = not like a chest X-ray. */
-export function gateCheck(g: Gate, a: Analysis): { distance: number; ok: boolean } | null {
+export function gateCheck(g: Gate, a: Analysis): { distance: number; ok: boolean; far: boolean } | null {
   const f = a.feats.dense;
   const { dim, k, resid_var, threshold } = g.meta;
   if (!f || f.length !== dim) return null;
@@ -131,5 +135,5 @@ export function gateCheck(g: Gate, a: Analysis): { distance: number; ok: boolean
   let rr = 0;
   for (let i = 0; i < dim; i++) rr += r[i] * r[i];
   const distance = Math.sqrt((maha / k + rr / resid_var) / 2);
-  return { distance, ok: distance <= threshold };
+  return { distance, ok: distance <= threshold, far: distance > threshold * FAR };
 }

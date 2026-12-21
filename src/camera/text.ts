@@ -87,6 +87,10 @@ export const C = {
     'Le modèle n’a été entraîné que sur des thorax de face. Recadrez sur le cliché, vérifiez qu’il s’agit bien d’un thorax de face, ou reprenez la photo.',
     'The model was only trained on frontal chest films. Crop to the film, check it is a frontal chest film, or retake the photo.'
   ),
+  gateUnsure: t(
+    'Cliché inhabituel pour le modèle (autre appareil, photo, cadrage ou incidence). Vérifiez qu’il s’agit d’un thorax de face et interprétez les résultats avec prudence.',
+    'Unusual film for the model (other equipment, photo, framing or projection). Check it is a frontal chest film and read the results with caution.'
+  ),
   showAnyway: t('Afficher quand même', 'Show anyway'),
   // TB
   tbTitle: t('Tuberculose (aspect compatible)', 'Tuberculosis (compatible pattern)'),

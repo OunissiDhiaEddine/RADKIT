@@ -33,7 +33,7 @@ const MODE = 'radkit.camera.mode';
 export interface Outcome {
   a: Analysis;
   tb: TbResult | null;
-  gate: { distance: number; ok: boolean } | null;
+  gate: { distance: number; ok: boolean; far: boolean } | null;
 }
 
 function readMode(): Mode {
@@ -463,7 +463,7 @@ function Results({ o, onBack, onNew }: { o: Outcome; onBack: () => void; onNew: 
   const base = useRef<HTMLCanvasElement>(null);
   const heat = useRef<HTMLCanvasElement>(null);
   const side = r.input.width;
-  const blocked = o.gate && !o.gate.ok && !force;
+  const blocked = o.gate && o.gate.far && !force;
 
   useEffect(() => {
     const c = base.current;
@@ -528,7 +528,7 @@ function Results({ o, onBack, onNew }: { o: Outcome; onBack: () => void; onNew: 
             {o.gate && !o.gate.ok && (
               <p className="note warn">
                 <TriangleAlert />
-                {tr(C.gateTitle)}
+                {tr(o.gate.far ? C.gateTitle : C.gateUnsure)}
               </p>
             )}
             <section className="card sec">

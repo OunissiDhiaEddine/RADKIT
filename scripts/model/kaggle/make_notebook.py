@@ -201,6 +201,22 @@ print("FINISHED")"""),
 ]
 
 
+GATE_CELLS = [
+    (MD, """# RADKIT: chest X-ray check v2
+
+Refits the "is this a frontal chest X-ray?" check on NIH + Shenzhen + Montgomery films, each used clean, as a
+simulated phone photo and loosely framed (fit_gate.py). About 20 min. Inputs: NIH Chest X-rays and Pulmonary Chest
+X-Ray Abnormalities. Writes cxr-gate.v2.bin/.json and a report to the output, in radkit-gate.zip."""),
+    CAL_CELLS[1],
+    (CODE, CAL_CELLS[2][1].split("tuned = glob")[0].replace('"resnet", "densenet"', '"densenet"')),
+    (CODE, """os.chdir(f"{SRC}/scripts/model/train")
+run([sys.executable, "fit_gate.py", "/kaggle/input", f"{W}/results", f"{SRC}/public/models/xrv-densenet121-all.v2.onnx",
+     "8000"])
+shutil.make_archive(f"{W}/radkit-gate", "zip", f"{W}/results")
+print("FINISHED")"""),
+]
+
+
 def write(cells, name):
     nb = {"nbformat": 4, "nbformat_minor": 5,
           "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"},
@@ -220,6 +236,7 @@ def write(cells, name):
 def main():
     write(CELLS, "radkit-train.ipynb")
     write(CAL_CELLS, "radkit-calibrate.ipynb")
+    write(GATE_CELLS, "radkit-gate.ipynb")
 
 
 if __name__ == "__main__":
