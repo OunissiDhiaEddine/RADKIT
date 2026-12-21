@@ -7,9 +7,15 @@ import type { L } from './types';
  * from Wikimedia Commons under a free licence (CC0, public domain or CC BY / CC BY-SA). The files are
  * resized grayscale WebP copies kept with the private assets (`refs/` in the assets repository,
  * served from `/refs/`). They keep their own licence: RADKIT's licence does not apply to them.
- * Incidences with no image that clearly meets its criteria have no entry (better none than a doubtful one).
+ *
+ * `proposed` images are only shown to the admin (incidence page + admin review page) until approved.
+ * Incidences with no image that clearly meets its criteria are listed in `skipped` instead.
  */
+export type RefStatus = 'proposed' | 'approved';
+
 export interface RefImage {
+  id: string;
+  status: RefStatus;
   /** Incidence name, kept here so the public licence page needs no protected content. */
   label: L;
   /** Served path of the processed image. */
@@ -24,11 +30,17 @@ export interface RefImage {
   sourceUrl: string;
   /** What was changed from the original (resized, cropped…), for the attribution. */
   changes: L;
-  /** Optional remark on the image (e.g. a small deviation from the ideal). */
+  /** Why this image was chosen: how it meets the criteria. Shown on the admin review page. */
+  verdict: L;
+  /** Optional remark shown under the image (e.g. a small deviation from the ideal). */
   note?: L;
 }
 
-const commons = (title: string) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(title)}`;
+export interface SkippedRef {
+  id: string;
+  label: L;
+  reason: L;
+}
 
 export const LICENCES = {
   cc0: { licence: 'CC0 1.0', licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/' },
@@ -39,22 +51,49 @@ export const LICENCES = {
   'cc-by-sa-4.0': { licence: 'CC BY-SA 4.0', licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' }
 } as const;
 
-type Raw = [id: string, label: L, w: number, h: number, title: string, author: string, licence: keyof typeof LICENCES, cropped: boolean, note?: L];
+interface Raw {
+  id: string;
+  status: RefStatus;
+  label: L;
+  w: number;
+  h: number;
+  title: string;
+  author: string;
+  lic: keyof typeof LICENCES;
+  cropped: boolean;
+  verdict: L;
+  note?: L;
+}
 
 const RESIZED: L = { fr: 'converti en niveaux de gris et redimensionné', en: 'converted to grayscale and resized' };
 const CROPPED: L = { fr: 'recadré, converti en niveaux de gris et redimensionné', en: 'cropped, converted to grayscale and resized' };
 
+// Edit `status` to approve an image.
 // prettier-ignore
 const RAW: Raw[] = [
   // REFS:START
   // REFS:END
 ];
 
-export const references: Record<string, RefImage> = Object.fromEntries(
-  RAW.map(([id, label, w, h, title, author, lic, cropped, note]) => [
-    id,
-    { label, src: `/refs/${id}.webp`, w, h, title, author, ...LICENCES[lic], sourceUrl: commons(title), changes: cropped ? CROPPED : RESIZED, note }
-  ])
-);
+// prettier-ignore
+export const skipped: SkippedRef[] = [
+  // SKIPPED:START
+  // SKIPPED:END
+];
 
-export const referenceFor = (id: string): RefImage | undefined => references[id];
+export const allReferences: RefImage[] = RAW.map(({ lic, cropped, title, ...r }) => ({
+  ...r,
+  title,
+  src: `/refs/${r.id}.webp`,
+  ...LICENCES[lic],
+  sourceUrl: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(title)}`,
+  changes: cropped ? CROPPED : RESIZED
+}));
+
+const byId: Record<string, RefImage> = Object.fromEntries(allReferences.map((r) => [r.id, r]));
+
+/** The reference image of an incidence: approved ones for everyone, proposed ones only for the admin. */
+export const referenceFor = (id: string, admin = false): RefImage | undefined => {
+  const r = byId[id];
+  return r && (r.status === 'approved' || admin) ? r : undefined;
+};

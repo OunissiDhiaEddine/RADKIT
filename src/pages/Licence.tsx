@@ -2,7 +2,7 @@ import { ArrowLeft, ExternalLink, FileText, Image as ImageIcon, Package } from '
 import { Link } from 'react-router-dom';
 import licenceText from '../../LICENSE?raw';
 import thirdParty from '../../public/licenses.txt?raw';
-import { references } from '../content/references';
+import { allReferences } from '../content/references';
 import { useT } from '../i18n';
 import { AUTHOR, YEAR } from '../lib/origin';
 
@@ -12,7 +12,7 @@ import { AUTHOR, YEAR } from '../lib/origin';
  */
 export function Licence() {
   const tr = useT();
-  const refs = Object.entries(references);
+  const refs = allReferences.filter((r) => r.status === 'approved');
   return (
     <article className="licence">
       <Link to="/" className="back">
@@ -38,8 +38,8 @@ export function Licence() {
         <p>{tr('licenceRefsText')}</p>
         {refs.length > 0 && (
           <ul className="licence-refs">
-            {refs.map(([id, r]) => (
-              <li key={id}>
+            {refs.map((r) => (
+              <li key={r.id}>
                 <b>{tr(r.label)}</b>
                 <span>
                   {r.title.replace(/_/g, ' ')} · {r.author} ·{' '}

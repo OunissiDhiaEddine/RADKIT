@@ -1,15 +1,17 @@
 import { ExternalLink, Maximize2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { referenceFor } from '../content/references';
+import { useAccess } from '../access/AccessProvider';
+import { referenceFor, type RefImage } from '../content/references';
 import { useT } from '../i18n';
 
 /**
  * A real radiograph of the incidence done correctly, shown beside its success criteria.
  * Images are freely licensed (CC0, public domain or CC BY), credited under the image and on the licence page.
  */
-export function RefXray({ id }: { id: string }) {
+export function RefXray({ id, image }: { id: string; image?: RefImage }) {
   const tr = useT();
-  const ref = referenceFor(id);
+  const { profile } = useAccess();
+  const ref = image ?? referenceFor(id, !!profile?.is_admin);
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -46,7 +48,10 @@ export function RefXray({ id }: { id: string }) {
         </span>
       </button>
       <figcaption>
-        <b>{tr('refTitle')}</b>
+        <b>
+          {tr('refTitle')}
+          {ref.status === 'proposed' && <span className="ref-badge">{tr('refProposed')}</span>}
+        </b>
         {ref.note && <span className="ref-note">{tr(ref.note)}</span>}
         <span className="ref-credit">{credit}</span>
       </figcaption>

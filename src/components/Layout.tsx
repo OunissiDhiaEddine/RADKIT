@@ -1,4 +1,4 @@
-import { Camera, House, PenLine, ScanSearch, Settings, ShieldCheck } from 'lucide-react';
+import { Camera, House, MessageSquarePlus, PenLine, ScanSearch, Settings, ShieldCheck } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { useT } from '../i18n';
@@ -55,6 +55,9 @@ export function Layout({ children }: { children: ReactNode }) {
               {pending > 0 && <span className="badge">{pending}</span>}
             </Link>
           )}
+          <Link to="/suggestions" className="icon-btn" aria-label={tr('suggestions')} title={tr('suggestions')}>
+            <MessageSquarePlus />
+          </Link>
           <Link to="/settings" className="icon-btn" aria-label={tr('settings')} title={tr('settings')}>
             <Settings />
           </Link>
