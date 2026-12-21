@@ -36,7 +36,7 @@ export default defineConfig({
     protectedFileList(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['radkit-icon.svg', 'favicon.ico', 'apple-touch-icon.png'],
       manifest: {
         name: 'RADKIT',
         short_name: 'RADKIT',

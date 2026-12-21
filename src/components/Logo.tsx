@@ -1,4 +1,4 @@
-/** RADKIT mark: the radiation trefoil inside the scan frame of the body picker. Same drawing as public/favicon.svg. */
+/** RADKIT mark: the radiation trefoil inside the scan frame of the body picker. Same drawing as public/radkit-icon.svg. */
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/favicon.svg" width="112" height="112" alt="RADKIT logo: a radiation trefoil inside a scan frame" />
+  <img src="public/radkit-icon.svg" width="112" height="112" alt="RADKIT logo: a radiation trefoil inside a scan frame" />
 </p>
 
 # RADKIT
@@ -107,7 +107,7 @@ npm run typecheck            # type-check only
 npm run check:content        # validates every incidence (FR + EN, exposure ranges, 3D scene and plates present)
 npm run check:tdm            # validates the CT tab (FR + EN, links, sources, search, calculators, 3D views)
 npm run check:handwriting    # runs sample requests through the request matcher
-node scripts/icons.cjs       # regenerates the PWA icons from public/favicon.svg (needs Playwright)
+node scripts/icons.cjs       # regenerates the PWA icons and favicon.ico from public/radkit-icon.svg (needs Playwright)
 ```
 
 `dev` and `build` first download the private assets (3D plates into `public/plates`, the body mesh into `src/three/body.bin`, the AI models into `public/models`) with `scripts/fetch-assets.mjs`, then copy the OCR engine from `node_modules` into `public/ocr`. None of these are committed. The assets come from a private repository and need `ASSETS_GITHUB_TOKEN`; without it the app builds only for its author. See [docs/PROTECTION.md](docs/PROTECTION.md).
