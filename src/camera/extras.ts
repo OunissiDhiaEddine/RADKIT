@@ -1,4 +1,5 @@
 import type { Analysis, Mode } from './model';
+import { opNorm } from './findings';
 
 /**
  * Small add-ons trained by scripts/model/train/fit.py on top of the models' pooled image features:
@@ -92,7 +93,12 @@ const dot = (w: number[], f: Float32Array) => {
 };
 
 export interface TbResult {
+  /** Raw head probability. */
   score: number;
+  /** Score normalised to the threshold, like the findings: 0.5 = threshold. */
+  norm: number;
+  /** Which films the head was trained and measured on. */
+  data: string;
   threshold: number;
   flagged: boolean;
   stats: ModeStats;
@@ -109,7 +115,7 @@ export function tbScore(head: TbHead, a: Analysis): TbResult | null {
     mode = 'precision';
   }
   const stats = head[mode];
-  return { score: p, threshold: stats.threshold, flagged: p >= stats.threshold, stats };
+  return { score: p, norm: opNorm(p, stats.threshold), data: head.data, threshold: stats.threshold, flagged: p >= stats.threshold, stats };
 }
 
 /** Above threshold × FAR the image is clearly not a chest film and the results are hidden. Between the two,

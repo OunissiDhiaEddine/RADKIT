@@ -95,6 +95,7 @@ export const C = {
   // TB
   tbTitle: t('Tuberculose (aspect compatible)', 'Tuberculosis (compatible pattern)'),
   tbFlag: t('Aspect compatible avec une tuberculose', 'Pattern compatible with tuberculosis'),
+  tbBorder: t('Limite : aspect possiblement compatible avec une tuberculose', 'Borderline: possibly compatible with tuberculosis'),
   tbClear: t('Pas d’aspect évocateur de tuberculose', 'No pattern suggestive of tuberculosis'),
   tbStats: t('Mesuré sur', 'Measured on'),
   tbSens: t('sensibilité', 'sensitivity'),
