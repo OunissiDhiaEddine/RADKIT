@@ -148,12 +148,14 @@ print(f"\\n{'PAUSED: run again with this output attached' if paused else 'FINISH
 CAL_CELLS = [
     (MD, """# RADKIT: operating points for the fine-tuned ResNet
 
-Short follow-up to radkit-train (about 1 h). Inputs: NIH Chest X-rays, Pulmonary Chest X-Ray Abnormalities, and the
+Short follow-up to radkit-train (about 15 min on the GPU). Scores every held-out NIH film and the TB sets, clean and
+as simulated phone photos, with the original ResNet, the fine-tuned ResNet and the DenseNet (dump_scores.py), then
+picks the new points (pick_points.py). Inputs: NIH Chest X-rays, Pulmonary Chest X-Ray Abnormalities, and the
 output of the radkit-train run (it holds xrv-resnet50-512-robust.v1.onnx). Writes the new operating points and a
-report to the output, in radkit-calibration.zip."""),
+report to the output, in radkit-calibration.zip (scores.npz holds every raw score)."""),
     (CODE, """REPO = "https://github.com/OunissiDhiaEddine/RADKIT.git"
 BRANCH = "claude/project-thread-ief3pk"
-N_FILMS = 4000   # held-out NIH films used to set the points"""),
+"""),
     (CODE, """import os, shutil, subprocess, sys, glob
 def run(cmd):
     print("$", " ".join(cmd), flush=True)
@@ -180,7 +182,7 @@ os.environ["XRV_CACHE"] = f"{SCRATCH}/xrv/"
 os.makedirs(f"{SRC}/public/models", exist_ok=True)
 os.makedirs(f"{W}/results", exist_ok=True)
 os.chdir(SRC)
-run([sys.executable, "scripts/model/export_xrv.py", "resnet"])
+run([sys.executable, "scripts/model/export_xrv.py", "resnet", "densenet"])
 tuned = glob.glob("/kaggle/input/**/xrv-resnet50-512-robust.v1.onnx", recursive=True)
 assert tuned, "Attach the radkit-train output (Add Input > Your Work) that holds xrv-resnet50-512-robust.v1.onnx"
 shutil.copy(tuned[0], f"{SRC}/public/models/")
@@ -189,13 +191,12 @@ labels = [os.path.join(d, f) for d, _, fs in os.walk("/kaggle/input", followlink
 assert labels, "Attach the NIH Chest X-rays dataset"
 print("NIH labels at", labels[0])  # mount depth varies when notebook outputs are attached"""),
     (CODE, """os.chdir(f"{SRC}/scripts/model/train")
-run([sys.executable, "calibrate.py", "/kaggle/input", "/kaggle/input", "--key", "res", "--n", str(N_FILMS),
-     "--original", f"{SRC}/public/models/xrv-resnet50-512-all.v1.onnx",
-     "--tuned", f"{SRC}/public/models/xrv-resnet50-512-robust.v1.onnx"])
-for f in [f"{SRC}/docs/MODEL_CALIBRATION_res.md", f"{SRC}/public/models/xrv-resnet50-512-robust.v1.op.json"]:
-    shutil.copy(f, f"{W}/results/")
+M = f"{SRC}/public/models"
+run([sys.executable, "dump_scores.py", "/kaggle/input", f"{W}/results/scores.npz",
+     f"res_orig={M}/xrv-resnet50-512-all.v1.onnx:512", f"res_tuned={M}/xrv-resnet50-512-robust.v1.onnx:512",
+     f"dense={M}/xrv-densenet121-all.v2.onnx:224"])
+run([sys.executable, "pick_points.py", f"{W}/results/scores.npz", "res_tuned"])
 shutil.make_archive(f"{W}/radkit-calibration", "zip", f"{W}/results")
-print(open(f"{W}/results/MODEL_CALIBRATION_res.md").read())
 print("FINISHED")"""),
 ]
 
