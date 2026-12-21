@@ -60,7 +60,6 @@ const ui = {
   },
   sgOpen: { fr: 'Ouvrir la boîte à suggestions', en: 'Open the suggestion box' },
   contactTitle: { fr: 'Contacter l’auteur', en: 'Contact the author' },
-  contactText: { fr: 'RADKIT est créé par {name}.', en: 'RADKIT is made by {name}.' },
   contactEmail: { fr: 'E-mail', en: 'Email' },
   contactPortfolio: { fr: 'Portfolio', en: 'Portfolio' },
   sgFeature: { fr: 'Nouvelle fonctionnalité', en: 'New feature' },
