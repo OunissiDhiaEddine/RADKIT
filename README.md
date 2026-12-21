@@ -32,7 +32,7 @@ RADKIT is a Progressive Web App for radiographers. It installs on phones and com
 
 | Incidences | CT: pulmonary embolism | CT: contrast timing | CT: exam list |
 | --- | --- | --- | --- |
-| ![Body picker on a phone, chest selected, light theme](docs/images/phone-light.jpg) | ![Pulmonary embolism protocol on a phone: scan zone, ROI and timing](docs/images/phone-ct-pe.jpg) | ![Portal phase on a phone: liver, bowel and kidneys in gold, dark theme](docs/images/phone-ct-timing.jpg) | ![CT exam list on a phone, dark theme](docs/images/phone-ct-list.jpg) |
+| <img src="docs/images/phone-light.jpg" width="190" alt="Body picker on a phone, chest selected, light theme" /> | <img src="docs/images/phone-ct-pe.jpg" width="190" alt="Pulmonary embolism protocol on a phone: scan zone, ROI and timing" /> | <img src="docs/images/phone-ct-timing.jpg" width="190" alt="Portal phase on a phone: liver, bowel and kidneys in gold, dark theme" /> | <img src="docs/images/phone-ct-list.jpg" width="190" alt="CT exam list on a phone, dark theme" /> |
 
 <p align="center">
   <img src="docs/images/diagnosis-camera.jpg" width="720" alt="Diagnosis camera (beta): chest film analysed on the device, with findings and heatmap" />
@@ -92,7 +92,7 @@ Exposure values are indicative for an average adult on a digital detector. They 
     - Recalibrated operating points (Youden's J on one half of held-out NIH patients, checked on the other half). Precision mode now finds about 65% of findings at 83% specificity on clean films (62% / 82% on photos). Before, it found only 14%.
     - Fast mode alone is more sensitive (74% / 65%), and raises more false alarms.
   - **Tuberculosis head:** logistic regression on the models' image features, trained on the public Shenzhen and Montgomery TB sets. AUC 0.92 in fast mode and 0.94 in precision mode, with sensitivity 90% at specificity 70% / 82%. These figures are shown with the result.
-  - **Chest X-ray check:** the analysis is hidden when the image does not look like a frontal chest film (distance to the chest-film feature distribution). It accepts 99% of chest films and rejects 91% of other images.
+  - **Chest X-ray check:** compares the image with known chest films (distance to the chest-film feature distribution). It recognises 99% of chest films and flags 91% of other images. A flagged image gets a warning, and the results are hidden when it is clearly not a frontal chest film.
   - Everything is rebuilt and measured by `scripts/model/export_xrv.py`, `scripts/model/train/` and the Kaggle notebooks in `scripts/model/kaggle/`. Results: [MODEL_EVAL.md](docs/MODEL_EVAL.md), [MODEL_EVAL_ROBUST_res.md](docs/MODEL_EVAL_ROBUST_res.md), [MODEL_CALIBRATION_res.md](docs/MODEL_CALIBRATION_res.md).
 - Models and runtime (≈3.9 MB gzipped) download only when Analyse is first used, then stay cached for offline use. No image leaves the device.
 - Measured on public datasets and simulated photos, not yet on real phone photos of films. Clearly labelled beta and not a medical diagnosis. Some of the datasets behind the weights (CheXpert, MIMIC-CXR) are licensed for research only: review this before any commercial use.
