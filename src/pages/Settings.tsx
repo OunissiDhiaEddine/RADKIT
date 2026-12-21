@@ -79,7 +79,6 @@ export function Settings() {
         <section className="card setting">
           <div>
             <h2>{tr('contactTitle')}</h2>
-            <p>{tr('contactText').replace('{name}', AUTHOR)}</p>
             <div className="contact-links">
               {AUTHOR_LINKS.email && (
                 <a className="btn" href={`mailto:${AUTHOR_LINKS.email}`}>
