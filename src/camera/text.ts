@@ -77,8 +77,8 @@ export const C = {
   precision: t('Précision', 'Precision'),
   fastNote: t('1 modèle (DenseNet-121, 224 px). Téléchargement 14,5 Mo.', '1 model (DenseNet-121, 224 px). 14.5 MB download.'),
   precisionNote: t(
-    '2 modèles (DenseNet-121 + ResNet-50 en 512 px, entraînés sur des bases différentes), 4 vues chacun, scores moyennés. Plus fiable, plus lent. Téléchargement 61,5 Mo la première fois.',
-    '2 models (DenseNet-121 + ResNet-50 at 512 px, trained on different datasets), 4 views each, scores averaged. More reliable, slower. 61.5 MB download the first time.'
+    '2 modèles (DenseNet-121 + ResNet-50 en 512 px, entraîné en plus sur des photos de clichés), 4 vues chacun, scores moyennés. Moins de fausses alertes, plus lent. Téléchargement 61,5 Mo la première fois.',
+    '2 models (DenseNet-121 + ResNet-50 at 512 px, also trained on photos of films), 4 views each, scores averaged. Fewer false alarms, slower. 61.5 MB download the first time.'
   ),
   agree: t('modèles d’accord', 'models agree'),
   // chest X-ray check
@@ -115,8 +115,8 @@ export const C = {
   showAll: t('Voir les 18 signes', 'Show all 18 findings'),
   showLess: t('Masquer les signes faibles', 'Hide low findings'),
   scoreNote: t(
-    'Score recalibré : le trait à 50 % est le seuil de décision du modèle, réglé pour être sensible. « Limite » (50 à 59 %) est fréquent même sur un cliché normal ; « Élevé » (60 % et plus) mérite l’attention. Ce n’est pas une probabilité clinique.',
-    'Recalibrated score: the line at 50% is the model’s decision threshold, tuned to be sensitive. “Borderline” (50 to 59%) is common even on a normal film; “High” (60% and above) deserves attention. It is not a clinical probability.'
+    'Score recalibré : le trait à 50 % est le seuil de décision. En mode rapide il est réglé pour être sensible, et « Limite » (50 à 59 %) est fréquent même sur un cliché normal ; le mode précision donne moins de fausses alertes. « Élevé » (60 % et plus) mérite l’attention. Ce n’est pas une probabilité clinique.',
+    'Recalibrated score: the line at 50% is the decision threshold. In fast mode it is tuned to be sensitive, and “Borderline” (50 to 59%) is common even on a normal film; precision mode raises fewer false alarms. “High” (60% and above) deserves attention. It is not a clinical probability.'
   ),
   tbNote: t(
     'Tuberculose : ce modèle ne la reconnaît pas en tant que telle. Certains signes ci-dessus peuvent s’y voir, comme dans beaucoup d’autres maladies.',

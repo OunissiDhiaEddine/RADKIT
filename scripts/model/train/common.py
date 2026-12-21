@@ -22,6 +22,9 @@ LABELS = ["Atelectasis", "Consolidation", "Infiltration", "Pneumothorax", "Edema
 OP = {
     "dense": [0.07423, 0.03829, 0.09815, 0.00981, 0.0236, 0.00225, 0.01006, 0.10325, 0.05681, 0.02679, 0.05032,
               0.02399, 0.0194, 0.04289, 0.05337, 0.03598, 0.20205, 0.05015],
+    # Fine-tuned ResNet (xrv-resnet50-512-robust.v1.onnx): points from docs/MODEL_CALIBRATION_res.md, as in the app.
+    "res-robust": [0.0918, 0.05602, 0.19187, 0.0438, 0.02314, 0.02918, 0.01431, 0.1005, 0.02422, 0.02193, 0.01713,
+                   0.0425, 0.04825, 0.01672, None, 0.03556, 0.02152, None],
     "res": [0.5157, 0.50445, 0.53788, 0.50724, 0.50251, 0.50353, 0.50381, 0.51863, 0.50782, 0.50725, 0.50563,
             0.51071, 0.50539, 0.50208, None, 0.50806, 0.51385, None],
 }
@@ -83,6 +86,8 @@ def run(sess, key, im, tta=True):
 
 
 def op_norm(p, key):
+    if key == "res" and "robust" in SPECS["res"]["file"]:
+        key = "res-robust"
     th = np.array([np.nan if t is None else t for t in OP[key]], dtype=np.float64)
     out = np.where(p < th, p / (th * 2), 1 - (1 - p) / ((1 - th) * 2))
     return np.where(np.isnan(th), np.nan, out)

@@ -1,10 +1,11 @@
 import type { InferenceSession } from 'onnxruntime-web';
 import { FINDINGS, opNorm } from './findings';
 
-/** The two on-device models. Both come from TorchXRayVision (Apache-2.0), see scripts/model/export_xrv.py. */
+/** The two on-device models. Both come from TorchXRayVision (Apache-2.0), see scripts/model/export_xrv.py.
+ *  The ResNet is fine-tuned to read phone photos of films (scripts/model/train/train_robust.py, docs/MODEL_EVAL*.md). */
 export const MODELS = {
   dense: { url: '/models/xrv-densenet121-all.v2.onnx', bytes: 14_464_333, size: 224 },
-  res: { url: '/models/xrv-resnet50-512-all.v1.onnx', bytes: 47_091_064, size: 512 }
+  res: { url: '/models/xrv-resnet50-512-robust.v1.onnx', bytes: 47_091_064, size: 512 }
 } as const;
 export type ModelKey = keyof typeof MODELS;
 export type Mode = 'fast' | 'precision';
@@ -36,10 +37,17 @@ export interface Analysis {
 
 const sessions: Partial<Record<ModelKey, Promise<InferenceSession>>> = {};
 
+/** Drops cached model files the app no longer uses (e.g. the ResNet it replaced), to give the space back. */
+async function pruneCache(cache: Cache) {
+  const keep = new Set(Object.values(MODELS).map((m) => new URL(m.url, location.href).href));
+  for (const req of await cache.keys()) if (!keep.has(req.url)) await cache.delete(req);
+}
+
 async function fetchCached(url: string, bytes: number, onProgress?: (p: number) => void): Promise<ArrayBuffer> {
   let cache: Cache | null = null;
   try {
     cache = await caches.open(CACHE);
+    await pruneCache(cache).catch(() => undefined);
     const hit = await cache.match(url);
     if (hit) {
       onProgress?.(1);

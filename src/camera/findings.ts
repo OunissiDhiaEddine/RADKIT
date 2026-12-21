@@ -80,7 +80,11 @@ export const FINDINGS: Finding[] = [
     'Widened cardiomediastinal silhouette (mediastinum, aorta, heart).')
 ];
 
-const RES_TH = [0.5157, 0.50445, 0.53788, 0.50724, 0.50251, 0.50353, 0.50381, 0.51863, 0.50782, 0.50725, 0.50563, 0.51071, 0.50539, 0.50208, null, 0.50806, 0.51385, null];
+/** Operating points of the fine-tuned ResNet, set on held-out NIH films (clean + phone-photo-like) at the best
+ *  balance of found vs cleared (Youden), measured on other patients: docs/MODEL_CALIBRATION_res.md. The original
+ *  TorchXRayVision points (~0.5) did not fit this pipeline and made precision mode miss most findings. Fracture
+ *  and Lung Opacity have no NIH label: their points match the DenseNet's flag rate. */
+const RES_TH = [0.0918, 0.05602, 0.19187, 0.0438, 0.02314, 0.02918, 0.01431, 0.1005, 0.02422, 0.02193, 0.01713, 0.0425, 0.04825, 0.01672, null, 0.03556, 0.02152, null];
 FINDINGS.forEach((fd, i) => (fd.thRes = RES_TH[i]));
 
 /** Rescales a raw sigmoid score so that the operating point maps to 0.5 (xrv op_norm). */
