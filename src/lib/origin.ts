@@ -5,6 +5,14 @@ export const AUTHOR = 'Dhia Eddine Ounissi';
 export const YEAR = 2026;
 export const OFFICIAL_URL = 'https://radkit.vercel.app';
 
+/** Where to reach the author (Settings > Contact). Empty values are not shown. */
+export const AUTHOR_LINKS = {
+  email: '',
+  portfolio: '',
+  github: 'https://github.com/OunissiDhiaEddine',
+  facebook: 'https://web.facebook.com/dhia.unsc'
+};
+
 const HOSTS = ['radkit.vercel.app', 'localhost', '127.0.0.1', '[::1]'];
 // Vercel preview deployments of this project only.
 const PREVIEW = /^radkit-[a-z0-9-]+-dhia-eddine-ounissis-projects\.vercel\.app$/;

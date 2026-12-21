@@ -2962,3 +2962,10 @@ main {
 :root[data-theme='dark'] .status-pill.sg-done {
   color: #5fd3a2;
 }
+
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
