@@ -10,26 +10,43 @@ RADKIT is a Progressive Web App for radiographers. It installs on phones and com
 
 **Live app:** [radkit.vercel.app](https://radkit.vercel.app) (access on approval, see [Access](#access))
 
+## See it move
+
+**CT scanner in 3D.** Pick an exam and the scanner runs over the zone to cover. Tap a phase and the organs that hold the contrast at that moment turn gold.
+
+![Liver CT protocol: the scanner ring passes over the liver without contrast, then at 40 s, 70 s and 4 to 5 min, as the contrast moves from the arteries to the liver](docs/images/ct-scan.webp)
+
+| Follow the contrast through the body | Tap the body to find a projection |
+| --- | --- |
+| ![The contrast travels from the pulmonary arteries to the bladder, phase by phase](docs/images/ct-contrast.webp) | ![3D body picker: tapping the chest, then the abdomen, zooms in and lists the projections](docs/images/body-picker.webp) |
+
 ## Screenshots
 
-![Body picker with the chest selected and its projections listed](docs/images/body-picker.jpg)
+| CT protocols | Contrast tools |
+| --- | --- |
+| ![CT tab: 3D patient on the table, region buttons and picture tiles for each exam](docs/images/ct-protocols.jpg) | ![Contrast dose calculator beside the 3D patient, with kidney, waiting time, allergy and emergency tools](docs/images/ct-contrast-tools.jpg) |
 
 | Projection sheet | Interactive 3D viewer |
 | --- | --- |
 | ![Knee notch view: 3D positioning plates, central ray and instructions](docs/images/projection.jpg) | ![Cross-table hip view opened in the 3D viewer](docs/images/viewer-3d.jpg) |
 
-| Diagnosis camera (beta) | On a phone, light | On a phone, dark |
-| --- | --- | --- |
-| <img src="docs/images/diagnosis-camera.jpg" width="520" alt="Chest film analysed on the device, with findings and heatmap" /> | <img src="docs/images/phone-light.jpg" width="190" alt="Body picker on a phone, elbow selected, light theme" /> | <img src="docs/images/phone-dark.jpg" width="190" alt="Body picker on a phone, ankle selected, dark theme" /> |
+| Incidences | CT: pulmonary embolism | CT: contrast timing | CT: exam list |
+| --- | --- | --- | --- |
+| ![Body picker on a phone, chest selected, light theme](docs/images/phone-light.jpg) | ![Pulmonary embolism protocol on a phone: scan zone, ROI and timing](docs/images/phone-ct-pe.jpg) | ![Portal phase on a phone: liver, bowel and kidneys in gold, dark theme](docs/images/phone-ct-timing.jpg) | ![CT exam list on a phone, dark theme](docs/images/phone-ct-list.jpg) |
+
+<p align="center">
+  <img src="docs/images/diagnosis-camera.jpg" width="720" alt="Diagnosis camera (beta): chest film analysed on the device, with findings and heatmap" />
+</p>
+<p align="center"><sub>Diagnosis camera (beta): a chest film read on the device</sub></p>
 
 ## Modules
 
 | Module | Address | Status |
 | --- | --- | --- |
 | **Incidence finder**: body part → projection → positioning plates, step-by-step positioning, central ray, collimation, indicative exposure factors, image quality criteria and what the doctor is looking for | `/incidences` | ✅ Available |
+| **CT (TDM)**: 49 exams on a live 3D scanner, contrast helper, injection timing and dose reference levels | `/tdm` | 🧪 Beta |
 | **Diagnosis camera**: photograph a film, get contrast/adjustment guidance and an on-device AI reading | `/camera` | 🧪 Beta |
 | **Request reader**: photograph the doctor's handwritten request and open the projections it asks for | `/handwriting` | 🧪 Beta |
-| **CT (TDM)**: protocol finder, contrast helper, injection timing and dose reference levels | `/tdm` | 🧪 Beta |
 
 What comes next: [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -48,10 +65,21 @@ Setup and administration: [docs/ACCESS.md](docs/ACCESS.md). How the app, the 3D 
 - 74 projections across 19 body parts (chest, ribs and sternum, abdomen, shoulder, arm, elbow, forearm, wrist, hand, pelvis/hip, thigh, knee, leg, ankle, foot, cervical, thoracic and lumbar spine, skull and face), including French eponyms (Blondeau, Hirtz, Lamy, Lequesne, Schuss, Lauenstein, Worms, Béclère…).
 - Pick a region on an interactive 3D body (`src/three/picker.ts`): the camera glides to it and its projections slide in. The flat body map stays as a fallback when WebGL is missing.
 - Every plate is a 3D scene (`src/three/scenes`) on one CC0 human model, pre-rendered to WebP (`public/plates`, private, not committed); each projection can also be opened in an interactive 3D viewer.
+- 20 projections also show a real reference radiograph beside the image quality criteria. The images are freely licensed, and each one is credited on the Licence page (`/licence`).
 - Search accepts French and English names and eponyms, without accents (e.g. `blondeau`, `waters`, `scapho`, `profil genou`).
 - Favourites and recently viewed projections are stored on the device.
 
 Exposure values are indicative for an average adult on a digital detector. They must be adapted to the equipment, the department's protocol and diagnostic reference levels. RADKIT is a reference aid; it does not replace training, protocols or medical judgement.
+
+## CT (beta)
+
+- **3D scanner:** every protocol opens on a glass patient on the table. The scan zone lights up slice by slice, the gantry runs over it, and the organs turn gold where the contrast is at each phase. You can turn it, and tap the body to find an exam. It is drawn live on the device (`src/tdm/three/`), so there are no extra pictures to download. The organs are schematic.
+- **Protocols:** 49 exams (phases, timing, coverage, injection, reconstructions, tips), searchable in French and English. kV and mAs are left out on purpose: they depend on the scanner.
+- **Contrast:** iodine dose by weight or iodine delivery rate, kidney check (eGFR), waiting times, previous reactions, what to do in a reaction or an extravasation. Adults, injection into a vein.
+- **Timing:** press play to follow the contrast through 19 phases, from the pulmonary arteries to the bladder, and see which exams use each one.
+- **Dose:** French reference levels for adults and children, and a median check for a department's own values.
+- The values come from published documents (ESUR 2026, CIRTACI-SFR, ASNR, AAPM, two university hospitals), linked under Sources on every page (`src/tdm/sources.ts`). ESUR publishes a new edition each November: check `src/tdm/safety.ts` against it once a year.
+- It is a general guide. The department's protocol and the radiologist's decision come first.
 
 ## Diagnosis camera (beta)
 
@@ -77,19 +105,10 @@ Exposure values are indicative for an average adult on a digital detector. They 
 - About 70 MB download on first use, then available offline. The photo never leaves the device.
 - The end-to-end tests so far use synthetic handwriting, so always compare with the original request. How it works, training, test results and model licences: [docs/HANDWRITING.md](docs/HANDWRITING.md).
 
-## CT (beta)
-
-- **3D scanner:** every protocol opens on a glass patient on the table. The scan zone lights up slice by slice, the gantry runs over it, and the organs turn gold where the contrast is at each phase. Drawn live (`src/tdm/three/`), so there are no extra pictures to download. The organs are schematic.
-- **Protocols:** 49 exams (phases, timing, coverage, injection, reconstructions, tips), searchable in French and English. kV and mAs are left out on purpose: they depend on the scanner.
-- **Contrast:** iodine dose by weight or iodine delivery rate, kidney check (eGFR), waiting times, previous reactions, what to do in a reaction or an extravasation. Adults, injection into a vein.
-- **Timing:** follow the contrast through the body, from the pulmonary arteries to the late phases, and see which exams use each phase.
-- **Dose:** French reference levels for adults and children, and a median check for a department's own values.
-- The values come from published documents (ESUR 2026, CIRTACI-SFR, ASNR, AAPM, two university hospitals), linked under Sources on every page (`src/tdm/sources.ts`). ESUR publishes a new edition each November: check `src/tdm/safety.ts` against it once a year.
-- It is a general guide. The department's protocol and the radiologist's decision come first.
-
 ## Stack
 
 - Vite + React + TypeScript, React Router
+- three.js for the 3D body, the plates, the viewer and the CT scanner
 - ONNX Runtime Web and Tesseract.js for the on-device AI
 - `vite-plugin-pwa` (Workbox): installable, offline, update prompt
 - Static site on Vercel's free tier, with Supabase (free plan) for access requests and the administrator account
@@ -161,4 +180,4 @@ docs/               access setup, protection, request reader, roadmap, README pi
 
 ## Licence
 
-© 2026 Dhia Eddine Ounissi. **All rights reserved.** RADKIT is source-available, not open source: you can read and study the code, but you may not deploy, host or redistribute it without written permission. The rendered 3D plates, the 3D body mesh and the AI model weights are private and not in this repository; the screenshots above are shown for presentation only and may not be reused. See [LICENSE](LICENSE). Third-party components keep their own licences, listed in [public/licenses.txt](public/licenses.txt) and served by the app at `/licenses.txt`.
+© 2026 Dhia Eddine Ounissi. **All rights reserved.** RADKIT is source-available, not open source: you can read and study the code, but you may not deploy, host or redistribute it without written permission. The rendered 3D plates, the 3D body mesh and the AI model weights are private and not in this repository; the screenshots and videos above are shown for presentation only and may not be reused. See [LICENSE](LICENSE). Third-party components keep their own licences, listed in [public/licenses.txt](public/licenses.txt) and served by the app at `/licenses.txt`.
