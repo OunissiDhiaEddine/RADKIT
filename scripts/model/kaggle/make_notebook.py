@@ -221,7 +221,8 @@ TB_CELLS = [
     (MD, """# RADKIT: tuberculosis head v2
 
 Refits the TB head with NIH films as non-TB examples and simulated phone photos, threshold at 90 % specificity
-(fit_tb.py). About 30 min on the GPU. Inputs: NIH Chest X-rays, Pulmonary Chest X-Ray Abnormalities, and the
+(fit_tb.py). About 30 min on the GPU. Inputs: NIH Chest X-rays, Pulmonary Chest X-Ray Abnormalities, Tuberculosis
+(TB) Chest X-ray Database, and the
 radkit-train output (it holds xrv-resnet50-512-robust.v1.onnx). Writes tb-head.v2.json and MODEL_TB.md, in
 radkit-tb.zip."""),
     CAL_CELLS[1],

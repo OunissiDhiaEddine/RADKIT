@@ -5,9 +5,12 @@ threshold (90 % sensitivity). On NIH films, which come from another hospital and
 about 40 % of films. This version:
   - adds NIH films as non-TB examples (No Finding and every other disease), split by patient,
   - uses each film twice: clean and as a simulated phone photo (degrade.py),
-  - picks the threshold on out-of-fold predictions for 90 % specificity on non-TB films (TB-set normals and NIH films
-    pooled, clean and photo), and reports the sensitivity that leaves,
-  - checks each TB site with a head trained without it (new hospital).
+  - adds the TB Chest X-ray Database (Rahman et al., Kaggle: TB films from the NIAID TB portal, several countries,
+    and normal films), so TB is seen from more than two hospitals,
+  - weights every site equally (TB films: half the weight, split by site; non-TB: the other half, split by site),
+  - picks the threshold on out-of-fold predictions for 90 % specificity averaged over sites (each site counts the
+    same, however many films it has), clean and photo, and reports the sensitivity that leaves,
+  - checks each TB site with a head trained without it (new hospital), at a threshold chosen without it.
 
     python fit_tb.py <input_root> <out_dir> <densenet.onnx> <resnet-robust.onnx> [nih_count]
 
@@ -71,12 +74,26 @@ def predict(wb, X):
 
 
 def weights(y, site):
-    """TB films = half of the weight; TB-set normals and NIH films = a quarter each."""
+    """TB films = half of the weight, non-TB films = the other half; within each, every site counts the same."""
     sw = np.zeros(len(y))
-    for mask, tot in ((y == 1, 0.5), ((y == 0) & (site != "nih"), 0.25), (site == "nih", 0.25)):
-        if mask.any():
-            sw[mask] = tot / mask.sum()
+    for lbl in (0, 1):
+        sites = sorted(set(site[y == lbl]))
+        for st in sites:
+            m = (y == lbl) & (site == st)
+            sw[m] = 0.5 / len(sites) / m.sum()
     return sw * len(y)
+
+
+def balanced_threshold(p, y, site, target=None):
+    """Lowest threshold whose specificity, averaged over sites (clean and photo rows), reaches the target."""
+    target = TARGET_SPEC if target is None else target
+    neg = y == 0
+    sites = sorted(set(site[neg]))
+    cand = np.unique(np.quantile(p[neg].ravel(), np.linspace(0.3, 0.999, 700)))
+    for th in cand:
+        if np.mean([(p[neg & (site == st)] < th).mean() for st in sites]) >= target:
+            return float(th)
+    return float(cand[-1])
 
 
 def rows(F, idx):
@@ -96,17 +113,22 @@ def main():
         for row in csv.DictReader(f):
             lab[row["Image Index"]] = row["Finding Labels"]
     tb = find(root, re.compile(r"^(CHNCXR|MCUCXR)_\d+_[01]\.png$"))
+    rah_tb = find(root, re.compile(r"^Tuberculosis-\d+\.png$"))
+    rah_n = find(root, re.compile(r"^Normal-\d+\.png$"))
+    rah_n = {k: rah_n[k] for k in sorted(rah_n)[:: max(1, len(rah_n) // 1500)]}
     names_nih = sorted(n for n in nih if n in lab)
     pick = np.random.default_rng(13).choice(len(names_nih), min(n_nih, len(names_nih)), replace=False)
     names_nih = [names_nih[i] for i in sorted(pick)]
     names_tb = sorted(tb)
-    names = names_tb + names_nih
-    paths = [tb[n] for n in names_tb] + [nih[n] for n in names_nih]
-    site = np.array(["shenzhen" if n.startswith("CHNCXR") else "montgomery" if n.startswith("MCUCXR") else "nih"
-                     for n in names])
-    y = np.array([int(n[-5]) if s != "nih" else 0 for n, s in zip(names, site)])
+    names_rah = sorted(rah_tb) + sorted(rah_n)
+    names = names_tb + names_rah + names_nih
+    paths = [tb[n] for n in names_tb] + [{**rah_tb, **rah_n}[n] for n in names_rah] + [nih[n] for n in names_nih]
+    site = np.array(["shenzhen" if n.startswith("CHNCXR") else "montgomery" if n.startswith("MCUCXR") else
+                     "tbdb" if n.startswith(("Tuberculosis-", "Normal-")) else "nih" for n in names])
+    y = np.array([int(n[-5]) if s in ("shenzhen", "montgomery") else int(n.startswith("Tuberculosis-")) if s == "tbdb"
+                  else 0 for n, s in zip(names, site)])
     nofind = np.array([s == "nih" and lab[n] == "No Finding" for n, s in zip(names, site)])
-    print(f"TB sets {len(names_tb)} ({y.sum()} TB), NIH {len(names_nih)} ({nofind.sum()} No Finding)", flush=True)
+    print(f"TB sets {len(names_tb) + len(names_rah)} ({y.sum()} TB), NIH {len(names_nih)} ({nofind.sum()} No Finding)", flush=True)
     D, R = extract(dense, res, paths)
     np.savez_compressed(os.path.join(out, "tb_feats.npz"), names=np.array(names), site=site, y=y, nofind=nofind,
                         dense=D.astype(np.float16), res=R.astype(np.float16))
@@ -114,7 +136,8 @@ def main():
     # folds: TB films stratified by site and label, NIH films by patient
     fold = np.zeros(len(names), int)
     rng = np.random.default_rng(17)
-    for s in ("shenzhen", "montgomery"):
+    tb_sites = [st for st in ("shenzhen", "montgomery", "tbdb") if (site == st).any()]
+    for s in tb_sites:
         for lbl in (0, 1):
             idx = np.where((site == s) & (y == lbl))[0]
             fold[rng.permutation(idx)] = np.arange(len(idx)) % FOLDS
@@ -125,9 +148,10 @@ def main():
 
     feats = {"dense": D, "res": R}
     L = ["# Tuberculosis head (v2)", "",
-         f"Logistic regression on each model's pooled features. Non-TB examples: Shenzhen + Montgomery normals and "
-         f"{len(names_nih)} NIH films (No Finding and every other disease, split by patient). Each film is used clean "
-         f"and as a simulated phone photo. Threshold: {TARGET_SPEC:.0%} specificity on non-TB films, out of fold.", ""]
+         f"Logistic regression on each model's pooled features. TB sites: {', '.join(tb_sites)} "
+         f"({int(y.sum())} TB films). Non-TB: their normals and {len(names_nih)} NIH films (No Finding and every other "
+         f"disease, split by patient). Every site weighs the same. Each film is used clean and as a simulated phone "
+         f"photo. Threshold: {TARGET_SPEC:.0%} specificity averaged over sites, out of fold.", ""]
 
     oof, Cs = {}, {}
     for key, F in feats.items():
@@ -148,33 +172,38 @@ def main():
     neg = y == 0
     stats = {}
     L += ["## Out-of-fold results", "",
-          "| Mode | View | AUC TB vs normal (TB sets) | Sensitivity | Specificity (TB-set normals) | NIH No Finding flagged | NIH other diseases flagged |",
-          "| --- | --- | --- | --- | --- | --- | --- |"]
+          "| Mode | View | AUC TB vs normal (TB sites) | Sensitivity | " + " | ".join(f"Spec. {st}" for st in tb_sites)
+          + " | NIH No Finding flagged | NIH other diseases flagged |",
+          "| --- | --- | --- | --- | " + " | ".join("---" for _ in tb_sites) + " | --- | --- |"]
     for mode, p in modes.items():
-        th = float(np.quantile(p[neg].ravel(), TARGET_SPEC))
+        th = balanced_threshold(p, y, site)
         st = {"threshold": th}
         for j, v in enumerate(("clean", "photo")):
             tbs = site != "nih"
             auc = roc_auc_score(y[tbs], p[tbs, j])
             se = float((p[y == 1, j] >= th).mean())
-            sp = float((p[tbs & neg, j] < th).mean())
+            sps = [float((p[(site == s_) & neg, j] < th).mean()) for s_ in tb_sites]
             nf = float((p[nofind, j] >= th).mean())
             od = float((p[(site == "nih") & ~nofind, j] >= th).mean())
-            L.append(f"| {mode} | {v} | {auc:.3f} | {se:.2f} | {sp:.2f} | {nf:.0%} | {od:.0%} |")
-            st[v] = {"auc": auc, "sens": se, "spec": sp, "nih_nofind_flag": nf, "nih_other_flag": od}
+            L.append(f"| {mode} | {v} | {auc:.3f} | {se:.2f} | " + " | ".join(f"{x:.2f}" for x in sps)
+                     + f" | {nf:.0%} | {od:.0%} |")
+            st[v] = {"auc": auc, "sens": se, "spec": float(np.mean(sps)), "nih_nofind_flag": nf, "nih_other_flag": od}
         stats[mode] = {"auc": st["clean"]["auc"], "threshold": th, "sens": st["clean"]["sens"],
                        "spec": st["clean"]["spec"], "photo": st["photo"], "nih_flag_rate": st["clean"]["nih_nofind_flag"]}
 
-    L += ["", "## New hospital: each TB site scored by heads trained without it (NIH films kept)", "",
+    L += ["", "## New hospital: each TB site scored by heads trained without it (NIH films kept), at a threshold chosen "
+          "on the other sites only", "",
           "| Left-out site | Mode | AUC clean | AUC photo | Sensitivity clean | Specificity clean |", "| --- | --- | --- | --- | --- | --- |"]
-    for s in ("shenzhen", "montgomery"):
+    for s in tb_sites:
         tr, te = np.where(site != s)[0], np.where(site == s)[0]
-        ps = {}
+        ps, pt = {}, {}
         for key, F in feats.items():
             wb = fit_lr(rows(F, tr), np.concatenate([y[tr], y[tr]]), np.tile(weights(y[tr], site[tr]), 2), Cs[key])
             ps[key] = np.stack([predict(wb, F[te, j].astype(np.float64)) for j in range(2)], 1)
-        for mode, p in (("fast", ps["dense"]), ("precision", (ps["dense"] + ps["res"]) / 2)):
-            th = stats[mode]["threshold"]
+            pt[key] = oof[key][tr]  # out-of-fold scores of the training sites (from the main CV)
+        for mode, p, ptr in (("fast", ps["dense"], pt["dense"]),
+                             ("precision", (ps["dense"] + ps["res"]) / 2, (pt["dense"] + pt["res"]) / 2)):
+            th = balanced_threshold(ptr, y[tr], site[tr])
             yt = y[te]
             L.append(f"| {s} | {mode} | {roc_auc_score(yt, p[:, 0]):.3f} | {roc_auc_score(yt, p[:, 1]):.3f} | "
                      f"{(p[yt == 1, 0] >= th).mean():.2f} | {(p[yt == 0, 0] < th).mean():.2f} |")
