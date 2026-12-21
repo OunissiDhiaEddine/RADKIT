@@ -235,6 +235,22 @@ print("FINISHED")"""),
 ]
 
 
+VIEW_CELLS = [
+    (MD, """# RADKIT: frontal chest film check v3
+
+Trains the "is this a frontal chest film?" check as a classifier (fit_view.py): frontal chest films vs other
+radiographs (MURA, CheXpert lateral) and non-X-ray pictures, each used clean, as a phone photo and loosely framed.
+About 30 min. Inputs: NIH Chest X-rays, Pulmonary Chest X-Ray Abnormalities, CheXpert-v1.0-small, MURA v1.1 and
+Intel Image Classification. Writes cxr-view.v1.json and MODEL_VIEW.md, in radkit-view.zip."""),
+    CAL_CELLS[1],
+    GATE_CELLS[2],
+    (CODE, """os.chdir(f"{SRC}/scripts/model/train")
+run([sys.executable, "fit_view.py", "/kaggle/input", f"{W}/results", f"{SRC}/public/models/xrv-densenet121-all.v2.onnx"])
+shutil.make_archive(f"{W}/radkit-view", "zip", f"{W}/results")
+print("FINISHED")"""),
+]
+
+
 def write(cells, name):
     nb = {"nbformat": 4, "nbformat_minor": 5,
           "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"},
@@ -256,6 +272,7 @@ def main():
     write(CAL_CELLS, "radkit-calibrate.ipynb")
     write(GATE_CELLS, "radkit-gate.ipynb")
     write(TB_CELLS, "radkit-tb.ipynb")
+    write(VIEW_CELLS, "radkit-view.ipynb")
 
 
 if __name__ == "__main__":
