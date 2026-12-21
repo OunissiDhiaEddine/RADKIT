@@ -16,14 +16,17 @@ Goal: photograph a radiograph (screen or film) and get (1) acquisition/display g
 4. **Data and licences**: use only datasets whose licences allow it (some, e.g. CheXpert and MIMIC-CXR, are research-only or require credentialed access). No scraping of patient images.
 5. **Validation and framing**: evaluate on held-out sets and on phone photos of films (domain shift is the main risk). Clear "beta, educational aid, not a diagnosis" labelling: software that gives a diagnosis is a regulated medical device (EU MDR, local regulations).
 
-**Status (first beta, shipped):** live camera with framing guide and live hints, import, crop, rotate, brightness/contrast/gamma/invert/auto-levels, on-device quality checks (blur, glare, colour cast, contrast, exposure), TorchXRayVision DenseNet-121 "all" in ONNX (float16 weights, 14.5 MB, WASM), 18 findings with operating-point scores and class activation heatmaps. Frontal chest only.
+**Status (beta, shipped):** live camera with framing guide and live hints, import, crop, rotate, brightness/contrast/gamma/invert/auto-levels, on-device quality checks (blur, glare, colour cast, contrast, exposure), 18 findings with operating-point scores and class activation heatmaps. Frontal chest only.
+- Fast mode: TorchXRayVision DenseNet-121 "all" (14.5 MB). Precision mode adds a ResNet-50 at 512 px (47 MB) fine-tuned on simulated phone photos of films (Kaggle, 112k NIH films), with recalibrated operating points. 4-view test-time augmentation, and "High" only when both models agree.
+- Tuberculosis head on Shenzhen + Montgomery (AUC 0.92 fast, 0.94 precision).
+- "Not a frontal chest X-ray" gate (99% of chest films accepted, 91% of other images rejected).
+- Measurements: [MODEL_EVAL.md](MODEL_EVAL.md), [MODEL_EVAL_ROBUST_res.md](MODEL_EVAL_ROBUST_res.md), [MODEL_CALIBRATION_res.md](MODEL_CALIBRATION_res.md).
 
 **Next for phase 2:**
-- Tuberculosis head trained on Shenzhen + Montgomery (+ TBX11K) on top of the DenseNet features, with cross-validated AUC published in the app. The NLM download host is blocked from the cloud build environment, so the data has to be fetched from another machine.
+- Validation on real phone photos of films (CheXphoto needs a Stanford registration; or the department's own anonymised photos).
+- A photo-robust DenseNet: the same fine-tuning lost TB accuracy on clean films (0.794 to 0.765), so it was not kept. Needs another recipe.
 - Perspective correction (auto-detect the film or screen edges) and moiré detection for screen photos.
 - CLAHE in the editor, WebGPU execution where available, int8 quantisation if accuracy holds.
-- A "not a frontal chest X-ray" gate (out-of-distribution check) instead of relying on the film-type switch.
-- Validation on real phone photos of films (domain shift); CheXphoto-style evaluation.
 
 ## Phase 3 (beta): request (handwriting) reader
 

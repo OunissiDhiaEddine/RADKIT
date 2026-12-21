@@ -17,8 +17,11 @@ Libraries
 
 Models and data
 - Human base mesh and skeleton: MakeHuman community assets, CC0 1.0 (public domain dedication).
-- Chest X-ray model: TorchXRayVision DenseNet-121 "all" (Apache-2.0), Cohen et al. Some datasets behind
-  the weights (CheXpert, MIMIC-CXR) are licensed for research use only.
+- Chest X-ray models: TorchXRayVision DenseNet-121 "all" and ResNet-50 512 "all" (Apache-2.0), Cohen et al.
+  Some datasets behind the weights (CheXpert, MIMIC-CXR) are licensed for research use only.
+  The ResNet-50 was fine-tuned on simulated photos of films by the RADKIT author, using the NIH
+  ChestX-ray14 dataset (NIH Clinical Center). Tuberculosis head and checks: Shenzhen and Montgomery
+  County chest X-ray sets (U.S. National Library of Medicine).
 - Handwriting model: TrOCR (MIT, Microsoft), fine-tuned by the RADKIT author; RIMES data (MIT, Teklia).
 
 MIT licence (applies to the MIT components above, with their copyright lines)
@@ -42,4 +45,4 @@ in all copies. THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WAR
 Apache License 2.0 (Tesseract.js, Tesseract, tessdata, wasm-feature-detect, TorchXRayVision)
 Full text: https://www.apache.org/licenses/LICENSE-2.0
 These components are used without modification, except the TorchXRayVision weights, which were
-converted to the ONNX format.
+converted to the ONNX format (the ResNet-50 weights were also fine-tuned).
