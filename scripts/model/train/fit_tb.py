@@ -62,6 +62,12 @@ def extract(dense, res, paths):
     return D, R
 
 
+def thumb(path):
+    """Tiny grey fingerprint, robust to resizing and recompression."""
+    a = np.asarray(load_grey(path, 256).resize((16, 16)), np.float32)
+    return tuple((a > a.mean()).ravel())
+
+
 def fit_lr(X, y, sw, C):
     mu, sd = X.mean(0), X.std(0) + 1e-6
     m = LogisticRegression(C=C, max_iter=5000).fit((X - mu) / sd, y, sample_weight=sw)
@@ -120,6 +126,12 @@ def main():
     pick = np.random.default_rng(13).choice(len(names_nih), min(n_nih, len(names_nih)), replace=False)
     names_nih = [names_nih[i] for i in sorted(pick)]
     names_tb = sorted(tb)
+    # Rahman's database re-hosts the NLM Shenzhen + Montgomery films: drop its copies (same picture at 16x16)
+    seen = {thumb(tb[n]) for n in tb}
+    dup = {n for n, p_ in {**rah_tb, **rah_n}.items() if thumb(p_) in seen}
+    rah_tb = {k: v for k, v in rah_tb.items() if k not in dup}
+    rah_n = {k: v for k, v in rah_n.items() if k not in dup}
+    print(f"dropped {len(dup)} TB-database films that copy Shenzhen/Montgomery", flush=True)
     names_rah = sorted(rah_tb) + sorted(rah_n)
     names = names_tb + names_rah + names_nih
     paths = [tb[n] for n in names_tb] + [{**rah_tb, **rah_n}[n] for n in names_rah] + [nih[n] for n in names_nih]
@@ -209,7 +221,8 @@ def main():
                      f"{(p[yt == 1, 0] >= th).mean():.2f} | {(p[yt == 0, 0] < th).mean():.2f} |")
 
     head = {"version": 2, "trained": dt.date.today().isoformat(),
-            "data": f"Shenzhen + Montgomery (NLM) + {len(names_nih)} NIH films"}
+            "data": "Shenzhen + Montgomery (NLM)" + (" + TB Chest X-ray Database" if len(names_rah) else "")
+                    + f" + {len(names_nih)} NIH films"}
     for key, F in feats.items():
         idx = np.arange(len(names))
         w, b = fit_lr(rows(F, idx), np.concatenate([y, y]), np.tile(weights(y, site), 2), Cs[key])
