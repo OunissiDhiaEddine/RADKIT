@@ -51,6 +51,9 @@ if (tar.status !== 0) {
 for (const [from, to] of Object.entries(targets)) {
   if (existsSync(join(tmp, from))) cpSync(join(tmp, from), to, { recursive: true });
 }
+// Model files of work that is not merged yet live in models-next/; copying them too lets preview builds of that
+// work run. They only add files: main keeps using the names its code asks for.
+if (existsSync(join(tmp, 'models-next'))) cpSync(join(tmp, 'models-next'), 'public/models', { recursive: true });
 rmSync(tmp, { recursive: true, force: true });
 const missing = required.filter((f) => !existsSync(f));
 if (missing.length) {
