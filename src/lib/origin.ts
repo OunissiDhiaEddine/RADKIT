@@ -7,7 +7,7 @@ export const OFFICIAL_URL = 'https://radkit.vercel.app';
 
 /** Where to reach the author (Settings > Contact). Empty values are not shown. */
 export const AUTHOR_LINKS = {
-  email: '',
+  email: 'dhia.ounissi@etu.univ-batna2.dz',
   portfolio: '',
   github: 'https://github.com/OunissiDhiaEddine',
   facebook: 'https://web.facebook.com/dhia.unsc'
