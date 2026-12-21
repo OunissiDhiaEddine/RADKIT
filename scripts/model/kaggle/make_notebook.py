@@ -184,10 +184,12 @@ run([sys.executable, "scripts/model/export_xrv.py", "resnet"])
 tuned = glob.glob("/kaggle/input/**/xrv-resnet50-512-robust.v1.onnx", recursive=True)
 assert tuned, "Attach the radkit-train output (Add Input > Your Work) that holds xrv-resnet50-512-robust.v1.onnx"
 shutil.copy(tuned[0], f"{SRC}/public/models/")
-nih = [d for d in glob.glob("/kaggle/input/*") if glob.glob(f"{d}/Data_Entry_2017*.csv") or glob.glob(f"{d}/*/Data_Entry_2017*.csv")]
-print("NIH at", nih)"""),
+labels = [os.path.join(d, f) for d, _, fs in os.walk("/kaggle/input", followlinks=True) for f in fs
+          if f.startswith("Data_Entry_2017") and f.endswith(".csv")]
+assert labels, "Attach the NIH Chest X-rays dataset"
+print("NIH labels at", labels[0])  # mount depth varies when notebook outputs are attached"""),
     (CODE, """os.chdir(f"{SRC}/scripts/model/train")
-run([sys.executable, "calibrate.py", nih[0], "/kaggle/input", "--key", "res", "--n", str(N_FILMS),
+run([sys.executable, "calibrate.py", "/kaggle/input", "/kaggle/input", "--key", "res", "--n", str(N_FILMS),
      "--original", f"{SRC}/public/models/xrv-resnet50-512-all.v1.onnx",
      "--tuned", f"{SRC}/public/models/xrv-resnet50-512-robust.v1.onnx"])
 for f in [f"{SRC}/docs/MODEL_CALIBRATION_res.md", f"{SRC}/public/models/xrv-resnet50-512-robust.v1.op.json"]:
