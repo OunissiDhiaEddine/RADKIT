@@ -201,6 +201,57 @@ print("FINISHED")"""),
 ]
 
 
+GATE_CELLS = [
+    (MD, """# RADKIT: chest X-ray check v2
+
+Refits the "is this a frontal chest X-ray?" check on NIH + Shenzhen + Montgomery films, each used clean, as a
+simulated phone photo and loosely framed (fit_gate.py). About 20 min. Inputs: NIH Chest X-rays and Pulmonary Chest
+X-Ray Abnormalities. Writes cxr-gate.v2.bin/.json and a report to the output, in radkit-gate.zip."""),
+    CAL_CELLS[1],
+    (CODE, CAL_CELLS[2][1].split("tuned = glob")[0].replace('"resnet", "densenet"', '"densenet"')),
+    (CODE, """os.chdir(f"{SRC}/scripts/model/train")
+run([sys.executable, "fit_gate.py", "/kaggle/input", f"{W}/results", f"{SRC}/public/models/xrv-densenet121-all.v2.onnx",
+     "8000"])
+shutil.make_archive(f"{W}/radkit-gate", "zip", f"{W}/results")
+print("FINISHED")"""),
+]
+
+
+TB_CELLS = [
+    (MD, """# RADKIT: tuberculosis head v2
+
+Refits the TB head with NIH films as non-TB examples and simulated phone photos, threshold at 90 % specificity
+(fit_tb.py). About 30 min on the GPU. Inputs: NIH Chest X-rays, Pulmonary Chest X-Ray Abnormalities, Tuberculosis
+(TB) Chest X-ray Database, and the
+radkit-train output (it holds xrv-resnet50-512-robust.v1.onnx). Writes tb-head.v2.json and MODEL_TB.md, in
+radkit-tb.zip."""),
+    CAL_CELLS[1],
+    (CODE, CAL_CELLS[2][1].replace('"resnet", "densenet"', '"densenet"')),
+    (CODE, """os.chdir(f"{SRC}/scripts/model/train")
+M = f"{SRC}/public/models"
+run([sys.executable, "fit_tb.py", "/kaggle/input", f"{W}/results", f"{M}/xrv-densenet121-all.v2.onnx",
+     f"{M}/xrv-resnet50-512-robust.v1.onnx", "8000"])
+shutil.make_archive(f"{W}/radkit-tb", "zip", f"{W}/results")
+print("FINISHED")"""),
+]
+
+
+VIEW_CELLS = [
+    (MD, """# RADKIT: frontal chest film check v3
+
+Trains the "is this a frontal chest film?" check as a classifier (fit_view.py): frontal chest films vs other
+radiographs (MURA, CheXpert lateral) and non-X-ray pictures, each used clean, as a phone photo and loosely framed.
+About 30 min. Inputs: NIH Chest X-rays, Pulmonary Chest X-Ray Abnormalities, CheXpert-v1.0-small, MURA v1.1 and
+Intel Image Classification. Writes cxr-view.v1.json and MODEL_VIEW.md, in radkit-view.zip."""),
+    CAL_CELLS[1],
+    GATE_CELLS[2],
+    (CODE, """os.chdir(f"{SRC}/scripts/model/train")
+run([sys.executable, "fit_view.py", "/kaggle/input", f"{W}/results", f"{SRC}/public/models/xrv-densenet121-all.v2.onnx"])
+shutil.make_archive(f"{W}/radkit-view", "zip", f"{W}/results")
+print("FINISHED")"""),
+]
+
+
 def write(cells, name):
     nb = {"nbformat": 4, "nbformat_minor": 5,
           "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"},
@@ -220,6 +271,9 @@ def write(cells, name):
 def main():
     write(CELLS, "radkit-train.ipynb")
     write(CAL_CELLS, "radkit-calibrate.ipynb")
+    write(GATE_CELLS, "radkit-gate.ipynb")
+    write(TB_CELLS, "radkit-tb.ipynb")
+    write(VIEW_CELLS, "radkit-view.ipynb")
 
 
 if __name__ == "__main__":

@@ -33,7 +33,7 @@ const MODE = 'radkit.camera.mode';
 export interface Outcome {
   a: Analysis;
   tb: TbResult | null;
-  gate: { distance: number; ok: boolean } | null;
+  gate: { distance: number; ok: boolean; far: boolean } | null;
 }
 
 function readMode(): Mode {
@@ -463,7 +463,7 @@ function Results({ o, onBack, onNew }: { o: Outcome; onBack: () => void; onNew: 
   const base = useRef<HTMLCanvasElement>(null);
   const heat = useRef<HTMLCanvasElement>(null);
   const side = r.input.width;
-  const blocked = o.gate && !o.gate.ok && !force;
+  const blocked = o.gate && o.gate.far && !force;
 
   useEffect(() => {
     const c = base.current;
@@ -528,7 +528,7 @@ function Results({ o, onBack, onNew }: { o: Outcome; onBack: () => void; onNew: 
             {o.gate && !o.gate.ok && (
               <p className="note warn">
                 <TriangleAlert />
-                {tr(C.gateTitle)}
+                {tr(o.gate.far ? C.gateTitle : C.gateUnsure)}
               </p>
             )}
             <section className="card sec">
@@ -605,19 +605,19 @@ function Results({ o, onBack, onNew }: { o: Outcome; onBack: () => void; onNew: 
                   <h2>{tr(C.tbTitle)}</h2>
                   <span className="chip beta">{tr('beta')}</span>
                 </div>
-                <div className={`finding ${o.tb.flagged ? 'high' : 'low'} static`}>
+                <div className={`finding ${levelOf(o.tb.norm)} static`}>
                   <span className="f-top">
-                    <b>{tr(o.tb.flagged ? C.tbFlag : C.tbClear)}</b>
-                    <span className="pct">{pct(o.tb.score)}</span>
+                    <b>{tr(!o.tb.flagged ? C.tbClear : levelOf(o.tb.norm) === 'high' ? C.tbFlag : C.tbBorder)}</b>
+                    <span className="pct">{pct(o.tb.norm)}</span>
                   </span>
                   <span className="bar">
-                    <span style={{ width: `${o.tb.score * 100}%` }} />
-                    <i style={{ left: `${o.tb.threshold * 100}%` }} />
+                    <span style={{ width: `${o.tb.norm * 100}%` }} />
+                    <i style={{ left: '50%' }} />
                   </span>
                 </div>
                 <p className="note">
                   <Info />
-                  {tr(C.tbStats)} Shenzhen + Montgomery : {tr(C.tbSens)} {pct(o.tb.stats.sens)}, {tr(C.tbSpec)} {pct(o.tb.stats.spec)}, AUC{' '}
+                  {tr(C.tbStats)} {o.tb.data} : {tr(C.tbSens)} {pct(o.tb.stats.sens)}, {tr(C.tbSpec)} {pct(o.tb.stats.spec)}, AUC{' '}
                   {o.tb.stats.auc.toFixed(2)}.
                 </p>
                 <p className="note">
