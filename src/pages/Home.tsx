@@ -51,6 +51,18 @@ export function Home() {
             {tr('open')} <ArrowRight size={16} />
           </span>
         </Link>
+        <Link to="/tdm" className="card tool">
+          <div className="tool-icon">
+            <Torus />
+          </div>
+          <h2>
+            {tr('tdm')} <span className="chip beta">{tr('beta')}</span>
+          </h2>
+          <p>{tr('tdmDesc')}</p>
+          <span className="go">
+            {tr('open')} <ArrowRight size={16} />
+          </span>
+        </Link>
         <Link to="/camera" className="card tool">
           <div className="tool-icon">
             <Camera />
@@ -71,18 +83,6 @@ export function Home() {
             {tr('handwriting')} <span className="chip beta">{tr('beta')}</span>
           </h2>
           <p>{tr('handwritingDesc')}</p>
-          <span className="go">
-            {tr('open')} <ArrowRight size={16} />
-          </span>
-        </Link>
-        <Link to="/tdm" className="card tool">
-          <div className="tool-icon">
-            <Torus />
-          </div>
-          <h2>
-            {tr('tdm')} <span className="chip beta">{tr('beta')}</span>
-          </h2>
-          <p>{tr('tdmDesc')}</p>
           <span className="go">
             {tr('open')} <ArrowRight size={16} />
           </span>

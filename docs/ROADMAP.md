@@ -43,7 +43,7 @@ Goal: photograph the doctor's request and propose the matching projection(s).
 
 Goal: help CT technicians with protocols, contrast, injection timing and dose, without kV/mAs.
 
-**Status (beta):** 49 protocols, contrast helper, timing guide and French dose reference levels, all from published sources linked in the app.
+**Status (beta):** 49 protocols shown on a live 3D scanner, contrast helper, timing guide and French dose reference levels, all from published sources linked in the app.
 
 **Next for CT:**
 - Review by CT technicians and a radiologist, then adapt to the local protocols.

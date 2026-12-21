@@ -3,10 +3,9 @@ import { t } from '../content/t';
 /** Interface strings of the CT tab. */
 export const x = {
   title: t('TDM', 'CT'),
-  intro: t('Protocoles, contraste, temps d’injection et doses pour le scanner.', 'Protocols, contrast, injection timing and dose for CT.'),
   warning: t(
-    'Guide général. Le protocole de votre service et la décision du radiologue passent toujours en premier.',
-    'General guide. Your department’s protocol and the radiologist’s decision always come first.'
+    'Guide général, images schématiques. Le protocole de votre service et le radiologue passent toujours en premier.',
+    'General guide, schematic pictures. Your department’s protocol and the radiologist always come first.'
   ),
   tabProtocols: t('Protocoles', 'Protocols'),
   tabContrast: t('Contraste', 'Contrast'),
@@ -17,6 +16,30 @@ export const x = {
     'kV and mAs are not given: they depend on your scanner.'
   ),
   sources: t('Sources', 'Sources'),
+
+  /* 3D scanner */
+  stageLabel: t('Scanner en 3D : patient, organes et zone d’acquisition', '3D scanner: patient, organs and scan zone'),
+  stageLoading: t('Préparation du scanner…', 'Getting the scanner ready…'),
+  stageFailed: t('La 3D n’est pas disponible sur cet appareil.', '3D is not available on this device.'),
+  stagePlay: t('Lancer le passage', 'Run the scan'),
+  gold: t('En doré :', 'In gold:'),
+  back: t('Retour aux protocoles', 'Back to the protocols'),
+  details: t('Détails', 'Details'),
+  supine: t('Sur le dos', 'On the back'),
+  prone: t('Sur le ventre', 'On the front'),
+  armsUp: t('bras levés', 'arms up'),
+  armsDown: t('bras le long du corps', 'arms along the body'),
+  oneArmUp: t('un bras levé', 'one arm up'),
+  feetFirst: t('pieds en premier', 'feet first'),
+  byWeight: t('Selon le poids', 'By weight'),
+  regionShort: {
+    head: t('Tête et cou', 'Head & neck'),
+    chest: t('Thorax', 'Chest'),
+    abdomen: t('Abdomen', 'Abdomen'),
+    vascular: t('Vaisseaux', 'Vessels'),
+    bone: t('Os', 'Bones'),
+    child: t('Enfant', 'Child')
+  },
 
   /* protocol finder */
   finder: t('Quel examen ?', 'Which exam?'),
@@ -48,11 +71,16 @@ export const x = {
   doseRefNote: t('Pour une seule acquisition, chez un patient standard.', 'For a single scan, in a standard patient.'),
   linkCalc: t('Calculer la dose de contraste', 'Calculate the contrast dose'),
   linkSafety: t('Rein, allergie, urgence', 'Kidney, allergy, emergency'),
-  linkTiming: t('Comprendre les temps', 'Understand the phases'),
+  linkTiming: t('Temps d’injection', 'Injection timing'),
   linkDose: t('Guide de dose', 'Dose guide'),
 
   /* contrast */
-  contrastIntro: t('Dose d’iode, fonction rénale, allergie et conduite à tenir en cas de réaction. Injection veineuse, adulte.', 'Iodine dose, kidney function, allergy and what to do in a reaction. Injection into a vein, adults.'),
+  toolDose: t('Dose', 'Dose'),
+  toolKidney: t('Rein', 'Kidney'),
+  toolWait: t('Délais', 'Waiting times'),
+  toolAllergy: t('Allergie', 'Allergy'),
+  toolExtra: t('Extravasation', 'Extravasation'),
+  toolOther: t('Cas particuliers', 'Special cases'),
   emergency: t('Réaction en cours', 'Reaction happening now'),
   calcTitle: t('Dose de contraste', 'Contrast dose'),
   modeBody: t('Organes', 'Organs'),
@@ -117,15 +145,17 @@ export const x = {
   otherTitle: t('Cas particuliers', 'Special cases'),
 
   /* timing */
-  timingIntro: t('Quand lancer l’acquisition, du temps le plus précoce au plus tardif. Les délais partent du début de l’injection.', 'When to start the scan, from the earliest phase to the latest. Delays count from the start of the injection.'),
   timingNote: t(
     'Un faible débit cardiaque retarde le contraste : le suivi de bolus est plus sûr qu’un délai fixe pour les temps artériels.',
     'Low cardiac output delays the contrast: bolus tracking is safer than a fixed delay for arterial phases.'
   ),
-  usedIn: t('Utilisé pour', 'Used for'),
+  how: t('Comment faire', 'How to do it'),
+  playJourney: t('Suivre le contraste', 'Follow the contrast'),
+  pause: t('Pause', 'Pause'),
+  earlier: t('Temps précédent', 'Earlier phase'),
+  later: t('Temps suivant', 'Later phase'),
 
   /* dose */
-  doseIntro: t('Niveaux de référence français et réflexes pour réduire la dose.', 'French reference levels and habits that reduce the dose.'),
   adults: t('Adulte', 'Adults'),
   children: t('Enfant', 'Children'),
   exam: t('Examen', 'Exam'),
@@ -134,6 +164,7 @@ export const x = {
   dlp: t('PDL (mGy·cm)', 'DLP (mGy·cm)'),
   nrd: t('NRD', 'DRL'),
   vgd: t('VGD', 'Guide'),
+  drlTitle: t('Lire ces valeurs', 'Reading these values'),
   drlHelp: t(
     'NRD : à ne pas dépasser sans raison, en médiane du service. VGD : l’objectif des services bien optimisés. Ce ne sont pas des limites pour un patient.',
     'DRL: not to exceed without a reason, as the department’s median. Guide value: the target of well-optimised departments. They are not limits for one patient.'

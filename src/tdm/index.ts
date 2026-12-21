@@ -7,3 +7,4 @@ export * as safety from './safety';
 export { sources } from './sources';
 export * as text from './text';
 export { timingRows } from './timing';
+export { enhance, levels, rois, timingEnhance, views } from './views';

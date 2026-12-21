@@ -79,11 +79,12 @@ Exposure values are indicative for an average adult on a digital detector. They 
 
 ## CT (beta)
 
+- **3D scanner:** every protocol opens on a glass patient on the table. The scan zone lights up slice by slice, the gantry runs over it, and the organs turn gold where the contrast is at each phase. Drawn live (`src/tdm/three/`), so there are no extra pictures to download. The organs are schematic.
 - **Protocols:** 49 exams (phases, timing, coverage, injection, reconstructions, tips), searchable in French and English. kV and mAs are left out on purpose: they depend on the scanner.
 - **Contrast:** iodine dose by weight or iodine delivery rate, kidney check (eGFR), waiting times, previous reactions, what to do in a reaction or an extravasation. Adults, injection into a vein.
-- **Timing:** when to start each phase, and which exams use it.
+- **Timing:** follow the contrast through the body, from the pulmonary arteries to the late phases, and see which exams use each phase.
 - **Dose:** French reference levels for adults and children, and a median check for a department's own values.
-- The values come from published documents (ESUR 2026, CIRTACI-SFR, ASNR, AAPM, two university hospitals), linked at the bottom of every page (`src/tdm/sources.ts`). ESUR publishes a new edition each November: check `src/tdm/safety.ts` against it once a year.
+- The values come from published documents (ESUR 2026, CIRTACI-SFR, ASNR, AAPM, two university hospitals), linked under Sources on every page (`src/tdm/sources.ts`). ESUR publishes a new edition each November: check `src/tdm/safety.ts` against it once a year.
 - It is a general guide. The department's protocol and the radiologist's decision come first.
 
 ## Stack
@@ -104,7 +105,7 @@ npm run build                # type-check + production build in dist/
 npm run preview              # serve the production build
 npm run typecheck            # type-check only
 npm run check:content        # validates every incidence (FR + EN, exposure ranges, 3D scene and plates present)
-npm run check:tdm            # validates the CT tab (FR + EN, links, sources, search, calculators)
+npm run check:tdm            # validates the CT tab (FR + EN, links, sources, search, calculators, 3D views)
 npm run check:handwriting    # runs sample requests through the request matcher
 node scripts/icons.cjs       # regenerates the PWA icons from public/favicon.svg (needs Playwright)
 ```

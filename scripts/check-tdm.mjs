@@ -53,6 +53,31 @@ for (const r of m.timingRows) {
 for (const s of Object.values(m.sources)) if (!s.url.startsWith('https://')) fail(`source ${s.org}: ${s.url}`);
 for (const d of [...m.adultDrl, ...m.childDrl]) if (d.gCtdi > d.ctdi || d.gDlp > d.dlp) fail(`${d.id}: guide value above the reference level`);
 
+/* 3D views: one per phase, a real scan zone, and labels that agree with the text of the protocol. */
+walk('levels', m.levels);
+walk('views', m.views);
+const roiWords = { pulmonaryTrunk: /artère pulmonaire/, descendingTop: /aorte/, descendingLow: /descendante.*diaphragme/, arch: /crosse/, coeliac: /cœlia/, renal: /rénales/ };
+for (const id of Object.keys(m.views)) if (!ids.has(id)) fail(`view ${id}: no such protocol`);
+for (const p of m.protocols) {
+  const v = m.views[p.id];
+  if (!v) { fail(`${p.id}: no 3D view`); continue; }
+  if (v.phases.length !== p.phases.length) fail(`${p.id}: ${v.phases.length} views for ${p.phases.length} phases`);
+  v.phases.forEach((f, i) => {
+    const text = p.phases[i];
+    if (!text) return;
+    if (!m.levels[f.from] || !m.levels[f.to] || f.from === f.to) fail(`${p.id}/${i}: scan zone`);
+    // Head to toe or toe to head, a zone is never empty or upside down by mistake.
+    const [a, b] = [m.levels[f.from].y, m.levels[f.to].y];
+    if (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) < 0.04) fail(`${p.id}/${i}: scan zone too small`);
+    for (const n of f.big.fr.match(/\d+/g) ?? []) if (!(`${text.timing.fr} ${text.name.fr} ${text.range.fr}`.match(/\d+/g) ?? []).includes(n) && !/passage/.test(f.big.fr)) fail(`${p.id}/${i}: "${f.big.fr}" is not in "${text.timing.fr}"`);
+    if (f.roi && !roiWords[f.roi].test(text.timing.fr)) fail(`${p.id}/${i}: ROI ${f.roi} is not in "${text.timing.fr}"`);
+    if (p.contrast === 'none' && f.enh !== 'none') fail(`${p.id}/${i}: contrast shown on a protocol without contrast`);
+    if (/^Sans/.test(text.name.fr) !== /^Sans/.test(f.big.fr)) fail(`${p.id}/${i}: "${f.big.fr}" for "${text.name.fr}"`);
+  });
+  if (p.contrast === 'iv' && !v.phases.some((f) => f.enh !== 'none')) fail(`${p.id}: no phase with contrast`);
+}
+for (const r of m.timingRows) if (!m.enhance[m.timingEnhance[r.id]]) fail(`timing ${r.id}: no picture`);
+
 /* Calculators, against values worked out by hand. */
 const near = (name, got, want, tol = 0.05) => Math.abs(got - want) > tol && fail(`${name}: got ${got}, expected ${want}`);
 near('70 kg, 120 kV, iodine', m.bodyDose(70, 120, 350).iodine, 35);

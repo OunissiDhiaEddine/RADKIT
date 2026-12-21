@@ -1,5 +1,5 @@
 // Building blocks shared by the pages of the CT tab.
-import { BookText, ExternalLink, FileText, Gauge, Info, Syringe, Timer } from 'lucide-react';
+import { BookText, ChevronDown, ExternalLink, FileText, Gauge, Info, Syringe, Timer } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import type { L } from '../content/types';
@@ -16,23 +16,45 @@ const tabs = [
   { to: '/tdm/dose', icon: <Gauge />, label: x.tabDose }
 ];
 
-export function TdmPage({ intro, children }: { intro: L; children: ReactNode }) {
+export function TdmPage({ children }: { children: ReactNode }) {
   const tr = useT();
   return (
     <div className="tdm">
-      <div className="page-head">
-        <h1>
-          {tr(x.title)} <span className="chip beta">{tr('beta')}</span>
-        </h1>
-        <p>{tr(intro)}</p>
-      </div>
+      <h1 className="ct-title">
+        {tr(x.title)} <span className="chip beta">{tr('beta')}</span>
+      </h1>
       <TdmTabs />
-      <p className="note warn tdm-warn">
-        <Info />
-        <span>{tr(x.warning)}</span>
-      </p>
       {children}
+      <Warning />
     </div>
+  );
+}
+
+/** The reminder shown at the bottom of every page of the tab. */
+export function Warning({ noKv }: { noKv?: boolean }) {
+  const tr = useT();
+  return (
+    <p className="note warn tdm-warn">
+      <Info />
+      <span>
+        {tr(x.warning)} {noKv && tr(x.noKv)}
+      </span>
+    </p>
+  );
+}
+
+/** A section that stays closed until it is needed. */
+export function Fold({ icon, title, open, id, className = '', children }: { icon: ReactNode; title: L; open?: boolean; id?: string; className?: string; children: ReactNode }) {
+  const tr = useT();
+  return (
+    <details className={`card ct-fold ${className}`} open={open} id={id}>
+      <summary>
+        {icon}
+        <span>{tr(title)}</span>
+        <ChevronDown className="arrow" />
+      </summary>
+      <div className="in">{children}</div>
+    </details>
   );
 }
 
@@ -61,10 +83,7 @@ export function ContrastChip({ contrast }: { contrast: CtContrast }) {
 export function Sources({ ids }: { ids: SourceId[] }) {
   const tr = useT();
   return (
-    <section className="tdm-sources">
-      <h2>
-        <BookText /> {tr(x.sources)}
-      </h2>
+    <Fold icon={<BookText />} title={x.sources} className="tdm-sources">
       <ul>
         {ids.map((id) => {
           const s = sources[id];
@@ -77,7 +96,7 @@ export function Sources({ ids }: { ids: SourceId[] }) {
           );
         })}
       </ul>
-    </section>
+    </Fold>
   );
 }
 

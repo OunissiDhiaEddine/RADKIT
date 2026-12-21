@@ -1,12 +1,15 @@
-import { AlertTriangle, Calculator, Check, CircleAlert, Droplets, History, Info, Milk, ShieldAlert, Siren } from 'lucide-react';
+import { AlertTriangle, Bandage, Calculator, Check, CircleAlert, Droplets, History, Info, Milk, ShieldAlert, Siren, Syringe, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import type { L } from '../content/types';
 import { useT } from '../i18n';
 import { CONCENTRATIONS, IODINE_RATE, atRisk, bandOf, bmi, bodyDose, egfr, leanDose, toUmol, vesselFlow, type CreatUnit, type Kv, type Sex } from './calc';
-import { Bullets, Choice, NumField, Sources, TdmPage, parseNum, useNum } from './parts';
+import { CtStage } from './CtStage';
+import { Bullets, Choice, Fold, NumField, Sources, TdmPage, parseNum, useNum } from './parts';
 import { acuteAfter, acuteFirst, acuteThen, extravasation, kidneyPrevention, kidneyWhen, kidneyWho, metformin, reactions, situations, waiting, type ReactionId } from './safety';
 import { x } from './text';
-import { useHashScroll } from './useHashScroll';
+import type { StageView } from './three/stage';
+import { enhance } from './views';
 
 const kvs: { id: Kv; name: string }[] = [
   { id: 80, name: '80' },
@@ -33,6 +36,27 @@ function Out({ k, v, unit }: { k: string; v: string; unit: string }) {
   );
 }
 
+/** A syringe filled to the calculated volume, out of 200 mL. */
+function SyringeFill({ ml }: { ml: number }) {
+  const w = Math.min(1, ml / 200) * 200;
+  return (
+    <svg className="ct-syringe" viewBox="0 0 300 56" aria-hidden="true">
+      <rect x="40" y="12" width="200" height="32" rx="5" className="glass" />
+      <rect x="40" y="12" width={w} height="32" rx="5" className="fluid" />
+      <rect x={38 + w} y="12" width="7" height="32" rx="2" className="plunger" />
+      <path d={`M${45 + w} 28H280M280 14v28M40 28H22M22 28H4`} className="rod" />
+      {[50, 100, 150].map((v) => (
+        <g key={v}>
+          <path d={`M${40 + v} 12v9`} className="tick" />
+          <text x={40 + v} y="54">
+            {v}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 function DoseCalculator() {
   const tr = useT();
   const num = useNum();
@@ -54,7 +78,7 @@ function DoseCalculator() {
   const v = vesselFlow(kv, conc, seconds);
   const rate = IODINE_RATE[kv];
   return (
-    <section className="card sec" id="dose">
+    <section className="card sec">
       <h2>
         <Calculator /> {tr(x.calcTitle)}
       </h2>
@@ -115,6 +139,7 @@ function DoseCalculator() {
           </>
         ) : dose ? (
           <div className="tdm-stats">
+            <SyringeFill ml={dose.volume} />
             <Out k={tr(x.outVolume)} v={num(dose.volume)} unit="mL" />
             <Out k={tr(x.outIodine)} v={num(dose.iodine, 1)} unit="g" />
           </div>
@@ -158,7 +183,7 @@ function KidneyCheck() {
   const risk = gfr === undefined ? acute : atRisk(gfr, acute, icu);
   const wait = gfr === undefined ? undefined : waiting.find((w) => w.id === bandOf(gfr))!;
   return (
-    <section className="card sec" id="kidney">
+    <section className="card sec">
       <h2>
         <Droplets /> {tr(x.kidneyTitle)}
       </h2>
@@ -219,7 +244,7 @@ function Allergy() {
   const [id, setId] = useState<ReactionId>();
   const r = reactions.find((k) => k.id === id);
   return (
-    <section className="card sec wide" id="allergy">
+    <section className="card sec">
       <h2>
         <CircleAlert /> {tr(x.allergyTitle)}
       </h2>
@@ -248,112 +273,171 @@ function Allergy() {
   );
 }
 
+function KidneyMore() {
+  return (
+    <>
+      <Fold icon={<Droplets />} title={x.whoTitle}>
+        <Bullets items={kidneyWho} icon={<Check />} />
+        <hr />
+        <Bullets items={kidneyWhen} icon={<History />} />
+      </Fold>
+      <Fold icon={<ShieldAlert />} title={x.preventionTitle}>
+        <Bullets items={kidneyPrevention} icon={<Check />} />
+      </Fold>
+    </>
+  );
+}
+
+function Waiting() {
+  const tr = useT();
+  return (
+    <section className="card sec">
+      <h2>
+        <History /> {tr(x.waitTitle)}
+      </h2>
+      <div className="tdm-scroll">
+        <table className="tdm-table stack">
+          <thead>
+            <tr>
+              <th>{tr(x.waitKidney)}</th>
+              <th>{tr(x.waitIodine)}</th>
+              <th>{tr(x.waitGado)}</th>
+              <th>{tr(x.waitBlood)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {waiting.map((w) => (
+              <tr key={w.id}>
+                <th scope="row">{tr(w.gfr)}</th>
+                <td data-k={tr(x.waitIodine)}>{tr(w.iodine)}</td>
+                <td data-k={tr(x.waitGado)}>{tr(w.gadolinium)}</td>
+                <td data-k={tr(x.waitBlood)}>{tr(w.blood)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="note">{tr(x.waitNote)}</p>
+    </section>
+  );
+}
+
+function Emergency() {
+  const tr = useT();
+  return (
+    <section className="card sec tdm-emergency">
+      <h2>
+        <Siren /> {tr(x.acuteTitle)}
+      </h2>
+      <ol className="steps">
+        {acuteFirst.map((s, i) => (
+          <li key={i}>
+            <b>{tr(s)}</b>
+          </li>
+        ))}
+      </ol>
+      <h3>{tr(x.acuteThenTitle)}</h3>
+      <dl className="tdm-signs">
+        {acuteThen.map((a, i) => (
+          <div key={i}>
+            <dt>{tr(a.sign)}</dt>
+            <dd>{tr(a.act)}</dd>
+          </div>
+        ))}
+      </dl>
+      <Bullets items={acuteAfter} icon={<Check />} />
+      <p className="note">
+        <Info />
+        <span>{tr(x.acuteNote)}</span>
+      </p>
+    </section>
+  );
+}
+
+function Extravasation() {
+  const tr = useT();
+  return (
+    <section className="card sec">
+      <h2>
+        <Droplets /> {tr(x.extraTitle)}
+      </h2>
+      <div className="tdm-three">
+        {extravasation.map((e, i) => (
+          <div key={i}>
+            <h3>{tr(e.title)}</h3>
+            <Bullets items={e.items} icon={i === 2 ? <AlertTriangle /> : <Check />} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Special() {
+  return (
+    <div className="ct-folds">
+      {situations.map((s, i) => (
+        <Fold key={i} icon={<Milk />} title={s.name}>
+          <TextOf text={s.text} />
+        </Fold>
+      ))}
+    </div>
+  );
+}
+function TextOf({ text }: { text: L }) {
+  const tr = useT();
+  return <p>{tr(text)}</p>;
+}
+
+type ToolId = 'dose' | 'kidney' | 'waiting' | 'allergy' | 'extravasation' | 'other' | 'emergency';
+const tools: { id: ToolId; icon: LucideIcon; name: L }[] = [
+  { id: 'dose', icon: Syringe, name: x.toolDose },
+  { id: 'kidney', icon: Droplets, name: x.toolKidney },
+  { id: 'waiting', icon: History, name: x.toolWait },
+  { id: 'allergy', icon: CircleAlert, name: x.toolAllergy },
+  { id: 'extravasation', icon: Bandage, name: x.toolExtra },
+  { id: 'other', icon: Milk, name: x.toolOther },
+  { id: 'emergency', icon: Siren, name: x.emergency }
+];
+/** The part of the body each tool is about. */
+const pictures: Partial<Record<ToolId, StageView>> = {
+  dose: { pose: 'armsDown', enh: enhance.pulmonary, focus: ['rightHeart', 'pulmonary', 'svc'], frame: ['vertex', 'crest'] },
+  kidney: { pose: 'armsDown', enh: enhance.excretory, focus: ['kidneys', 'ureters', 'bladder'], frame: ['heartApex', 'symphysis'] },
+  waiting: { pose: 'armsDown', enh: enhance.excretory, focus: ['kidneys', 'ureters', 'bladder'], frame: ['heartApex', 'symphysis'] },
+  extravasation: { pose: 'armsDown', enh: { armVein: 1 }, focus: ['armVein'], frame: ['acromion', 'crest'] }
+};
+
 export function ContrastPage() {
   const tr = useT();
-  useHashScroll();
+  const { hash } = useLocation();
+  const at = tools.find((k) => k.id === hash.slice(1))?.id ?? 'dose';
+  const picture = pictures[at];
   return (
-    <TdmPage intro={x.contrastIntro}>
-      <Link to={{ hash: 'emergency' }} className="btn danger-outline tdm-siren">
-        <Siren /> {tr(x.emergency)}
-      </Link>
-      <div className="sections">
-        <DoseCalculator />
-        <KidneyCheck />
-        <section className="card sec">
-          <h2>
-            <Droplets /> {tr(x.whoTitle)}
-          </h2>
-          <Bullets items={kidneyWho} icon={<Check />} />
-          <hr />
-          <Bullets items={kidneyWhen} icon={<History />} />
-        </section>
-        <section className="card sec">
-          <h2>
-            <ShieldAlert /> {tr(x.preventionTitle)}
-          </h2>
-          <Bullets items={kidneyPrevention} icon={<Check />} />
-        </section>
-        <section className="card sec wide">
-          <h2>
-            <History /> {tr(x.waitTitle)}
-          </h2>
-          <div className="tdm-scroll">
-            <table className="tdm-table stack">
-              <thead>
-                <tr>
-                  <th>{tr(x.waitKidney)}</th>
-                  <th>{tr(x.waitIodine)}</th>
-                  <th>{tr(x.waitGado)}</th>
-                  <th>{tr(x.waitBlood)}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {waiting.map((w) => (
-                  <tr key={w.id}>
-                    <th scope="row">{tr(w.gfr)}</th>
-                    <td data-k={tr(x.waitIodine)}>{tr(w.iodine)}</td>
-                    <td data-k={tr(x.waitGado)}>{tr(w.gadolinium)}</td>
-                    <td data-k={tr(x.waitBlood)}>{tr(w.blood)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="note">{tr(x.waitNote)}</p>
-        </section>
-        <Allergy />
-        <section className="card sec wide tdm-emergency" id="emergency">
-          <h2>
-            <Siren /> {tr(x.acuteTitle)}
-          </h2>
-          <ol className="steps">
-            {acuteFirst.map((s, i) => (
-              <li key={i}>
-                <b>{tr(s)}</b>
-              </li>
-            ))}
-          </ol>
-          <h3>{tr(x.acuteThenTitle)}</h3>
-          <dl className="tdm-signs">
-            {acuteThen.map((a, i) => (
-              <div key={i}>
-                <dt>{tr(a.sign)}</dt>
-                <dd>{tr(a.act)}</dd>
-              </div>
-            ))}
-          </dl>
-          <Bullets items={acuteAfter} icon={<Check />} />
-          <p className="note">
-            <Info />
-            <span>{tr(x.acuteNote)}</span>
-          </p>
-        </section>
-        <section className="card sec wide" id="extravasation">
-          <h2>
-            <Droplets /> {tr(x.extraTitle)}
-          </h2>
-          <div className="tdm-three">
-            {extravasation.map((e, i) => (
-              <div key={i}>
-                <h3>{tr(e.title)}</h3>
-                <Bullets items={e.items} icon={i === 2 ? <AlertTriangle /> : <Check />} />
-              </div>
-            ))}
-          </div>
-        </section>
-        <section className="card sec wide">
-          <h2>
-            <Milk /> {tr(x.otherTitle)}
-          </h2>
-          <dl className="tdm-signs">
-            {situations.map((s, i) => (
-              <div key={i}>
-                <dt>{tr(s.name)}</dt>
-                <dd>{tr(s.text)}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+    <TdmPage>
+      <nav className="ct-tools" aria-label={tr(x.tabContrast)}>
+        {tools.map((k) => (
+          <Link key={k.id} to={{ hash: k.id }} replace className={k.id} aria-current={k.id === at ? 'true' : undefined}>
+            <k.icon />
+            {tr(k.name)}
+          </Link>
+        ))}
+      </nav>
+      <div className={picture ? 'ct-split' : 'ct-single'}>
+        {picture && <CtStage view={picture} className="side" />}
+        <div>
+          {at === 'dose' && <DoseCalculator />}
+          {at === 'kidney' && (
+            <>
+              <KidneyCheck />
+              <KidneyMore />
+            </>
+          )}
+          {at === 'waiting' && <Waiting />}
+          {at === 'allergy' && <Allergy />}
+          {at === 'extravasation' && <Extravasation />}
+          {at === 'other' && <Special />}
+          {at === 'emergency' && <Emergency />}
+        </div>
       </div>
       <Sources ids={['esur', 'cirtaciOnco', 'cirtaciVasc', 'lbw', 'cardiac']} />
     </TdmPage>

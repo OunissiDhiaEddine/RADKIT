@@ -27,9 +27,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const nav = [
     { to: '/', end: true, icon: <House />, label: tr('home') },
     { to: '/incidences', icon: <ScanSearch />, label: tr('incidences') },
+    { to: '/tdm', icon: <Torus />, label: tr('tdm'), beta: true },
     { to: '/camera', icon: <Camera />, label: tr('camera'), beta: true },
-    { to: '/handwriting', icon: <PenLine />, label: tr('handwriting'), beta: true },
-    { to: '/tdm', icon: <Torus />, label: tr('tdm'), beta: true }
+    { to: '/handwriting', icon: <PenLine />, label: tr('handwriting'), beta: true }
   ];
   return (
     <div className="app">

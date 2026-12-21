@@ -1,53 +1,68 @@
-import { Baby, Check, Gauge, Info, ShieldAlert, User } from 'lucide-react';
+import { Baby, Check, Gauge, Info, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useT } from '../i18n';
 import { median } from './calc';
 import { adultDrl, childDrl } from './doses';
-import { Bullets, Choice, Sources, TdmPage, parseNum, useNum } from './parts';
+import { CtStage } from './CtStage';
+import { Bullets, Choice, Fold, Sources, TdmPage, parseNum, useNum } from './parts';
 import { childTips, doseTips, x } from './text';
+import type { StageView } from './three/stage';
 import type { DrlRow } from './types';
+import { enhance } from './views';
 
-function DrlTable({ rows, child }: { rows: DrlRow[]; child?: boolean }) {
+type Quantity = 'dlp' | 'ctdi';
+
+/** Scan zone of each reference level, for the picture. */
+const zoneOf: Record<string, Pick<StageView, 'from' | 'to' | 'focus'>> = {
+  head: { from: 'skullBase', to: 'vertex', focus: ['brain'] },
+  sinus: { from: 'frontal', to: 'teeth', focus: ['sinuses', 'bones'] },
+  temporal: { from: 'mastoid', to: 'canals', focus: ['petrous'] },
+  chest: { from: 'apex', to: 'lungBase', focus: ['lungs', 'leftHeart', 'rightHeart', 'aorta'] },
+  'chest-abdomen': { from: 'apex', to: 'crest', focus: ['lungs', 'leftHeart', 'rightHeart', 'liver', 'spleen', 'kidneys'] },
+  'abdomen-pelvis': { from: 'dome', to: 'symphysis', focus: ['liver', 'spleen', 'kidneys', 'bowel', 'bladder'] },
+  cap: { from: 'apex', to: 'symphysis', focus: ['lungs', 'leftHeart', 'rightHeart', 'liver', 'spleen', 'kidneys', 'bowel', 'bladder'] },
+  heart: { from: 'carina', to: 'heartApex', focus: ['leftHeart', 'rightHeart', 'coronaries'] },
+  lspine: { from: 't12', to: 's2', focus: ['bones'] }
+};
+const zoneId = (id: string) => (id.startsWith('c-') ? { head: 'head', temporal: 'temporal', chest: 'chest', ap: 'abdomen-pelvis' }[id.split('-')[1]]! : id.startsWith('heart') ? 'heart' : id);
+
+/** Reference levels as bars: the full bar is the level, the darker part the guide value. */
+function DrlBars({ rows, what, at, onPick }: { rows: DrlRow[]; what: Quantity; at: string; onPick(id: string): void }) {
   const tr = useT();
   const num = useNum();
-  const cell = (v: number, guide?: number) => (
-    <>
-      <b>{num(v, 1)}</b>
-      {guide !== undefined && (
-        <small>
-          {tr(x.vgd)} {num(guide, 1)}
-        </small>
-      )}
-    </>
-  );
+  const max = Math.max(...rows.map((r) => r[what]));
   return (
-    <div className="tdm-scroll">
-      <table className="tdm-table">
-        <thead>
-          <tr>
-            <th>{tr(x.exam)}</th>
-            <th>{tr(x.ctdi)}</th>
-            <th>{tr(x.dlp)}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id}>
-              <th scope="row">
+    <ul className="ct-bars">
+      {rows.map((r) => {
+        const guide = what === 'dlp' ? r.gDlp : r.gCtdi;
+        return (
+          <li key={r.id}>
+            <button type="button" aria-pressed={r.id === at} onClick={() => onPick(r.id)}>
+              <span className="name">
                 {tr(r.exam)}
-                {child && r.weight && r.age && (
+                {r.weight && r.age && (
                   <small>
                     {tr(r.weight)} ({tr(r.age)})
                   </small>
                 )}
-              </th>
-              <td>{cell(r.ctdi, r.gCtdi)}</td>
-              <td>{cell(r.dlp, r.gDlp)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+              </span>
+              <span className="value">
+                <b>{num(r[what], 1)}</b>
+                {guide !== undefined && (
+                  <small>
+                    {tr(x.vgd)} {num(guide, 1)}
+                  </small>
+                )}
+              </span>
+              <span className="bar" aria-hidden="true">
+                <i style={{ width: `${(r[what] / max) * 100}%` }} />
+                {guide !== undefined && <em style={{ width: `${(guide / max) * 100}%` }} />}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -82,10 +97,7 @@ function MedianCheck() {
               ? { cls: 'clear', text: x.checkBetween }
               : { cls: 'clear', text: x.checkBelowGuide };
   return (
-    <section className="card sec wide" id="compare">
-      <h2>
-        <Gauge /> {tr(x.checkTitle)}
-      </h2>
+    <>
       <p className="muted">{tr(x.checkText)}</p>
       <div className="form tdm-check">
         <div className="tdm-two">
@@ -136,52 +148,59 @@ function MedianCheck() {
           </p>
         </div>
       )}
-    </section>
+    </>
   );
 }
 
 export function DosePage() {
   const tr = useT();
+  const [child, setChild] = useState(false);
+  const [what, setWhat] = useState<Quantity>('dlp');
+  const [picked, setPicked] = useState('cap');
+  const rows = child ? childDrl : adultDrl;
+  const at = rows.some((r) => r.id === picked) ? picked : rows[0].id;
   return (
-    <TdmPage intro={x.doseIntro}>
-      <div className="sections">
+    <TdmPage>
+      <div className="ct-split">
+        <CtStage view={{ pose: 'armsDown', child, enh: enhance.none, frame: ['vertex', 'ischium'], ...zoneOf[zoneId(at)] }} className="side" />
         <section className="card sec">
-          <h2>
-            <Check /> {tr(x.tipsAll)}
-          </h2>
-          <Bullets items={doseTips} icon={<Check />} />
+          <div className="ct-switches">
+            <div className="seg tdm-seg" role="group" aria-label={tr(x.exam)}>
+              <button type="button" aria-pressed={!child} onClick={() => setChild(false)}>
+                {tr(x.adults)}
+              </button>
+              <button type="button" aria-pressed={child} onClick={() => setChild(true)}>
+                {tr(x.children)}
+              </button>
+            </div>
+            <div className="seg tdm-seg" role="group" aria-label={tr(x.checkQuantity)}>
+              {(['dlp', 'ctdi'] as const).map((k) => (
+                <button key={k} type="button" aria-pressed={what === k} onClick={() => setWhat(k)}>
+                  {tr(x[k])}
+                </button>
+              ))}
+            </div>
+          </div>
+          <DrlBars rows={rows} what={what} at={at} onPick={setPicked} />
+          {child && <p className="note">{tr(x.childNote)}</p>}
         </section>
-        <section className="card sec">
-          <h2>
-            <Baby /> {tr(x.tipsChild)}
-          </h2>
-          <Bullets items={childTips} icon={<Check />} />
-        </section>
-        <section className="card sec">
-          <h2>
-            <User /> {tr(x.adults)}
-          </h2>
-          <DrlTable rows={adultDrl} />
-          <p className="note">
-            <Info />
-            <span>
-              {tr(x.drlHelp)} {tr(x.phantom)}
-            </span>
-          </p>
-        </section>
-        <section className="card sec">
-          <h2>
-            <Baby /> {tr(x.children)}
-          </h2>
-          <DrlTable rows={childDrl} child />
-          <p className="note">
-            <Info />
-            <span>{tr(x.childNote)}</span>
-          </p>
-        </section>
-        <MedianCheck />
       </div>
-      <Sources ids={['nrd', 'aapmHead', 'aapmChest', 'aapmAbdomen', 'aapmChildHead', 'aapmChildChest', 'aapmChildAbdomen']} />
+      <div className="ct-folds">
+        <Fold icon={<Info />} title={x.drlTitle}>
+          <p>{tr(x.drlHelp)}</p>
+          <p>{tr(x.phantom)}</p>
+        </Fold>
+        <Fold icon={<Check />} title={x.tipsAll}>
+          <Bullets items={doseTips} icon={<Check />} />
+        </Fold>
+        <Fold icon={<Baby />} title={x.tipsChild}>
+          <Bullets items={childTips} icon={<Check />} />
+        </Fold>
+        <Fold icon={<Gauge />} title={x.checkTitle}>
+          <MedianCheck />
+        </Fold>
+        <Sources ids={['nrd', 'aapmHead', 'aapmChest', 'aapmAbdomen', 'aapmChildHead', 'aapmChildChest', 'aapmChildAbdomen']} />
+      </div>
     </TdmPage>
   );
 }
