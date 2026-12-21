@@ -58,12 +58,15 @@ Exposure values are indicative for an average adult on a digital detector. They 
 - Quality checks run instantly on the device: blur, glare or burnt-out areas, colour cast, low or harsh contrast, too dark or too bright. Most come with a one-tap fix.
 - AI analysis of **frontal chest** films, run in the browser with ONNX Runtime Web. 18 findings, scores normalised to each model's operating point, and a heatmap of the areas that drove each finding.
   - **Fast mode:** [TorchXRayVision](https://github.com/mlmed/torchxrayvision) DenseNet-121 "all" at 224 px (14.5 MB).
-  - **Precision mode:** adds TorchXRayVision ResNet-50 at 512 px (47 MB), trained on different datasets (PadChest, NIH, RSNA, SIIM, VinDr-CXR). Each model reads 4 slightly shifted views, the scores are averaged, and a finding is only "High" when both models agree.
-  - **Tuberculosis head:** logistic regression on the models' image features, trained on the public Shenzhen and Montgomery TB sets. Sensitivity and specificity, measured site-to-site, are shown with the result.
-  - **Chest X-ray check:** the analysis is hidden when the image does not look like a frontal chest film (distance to the chest-film feature distribution).
-  - Everything is rebuilt and measured by `scripts/model/export_xrv.py` and `scripts/model/train/run_all.sh`; results in [docs/MODEL_EVAL.md](docs/MODEL_EVAL.md).
+  - **Precision mode:** adds a TorchXRayVision ResNet-50 at 512 px (47 MB), trained on other datasets (PadChest, NIH, RSNA, SIIM, VinDr-CXR) and then **fine-tuned on simulated phone photos of films** (distillation from the original model on 112k NIH films, on a free Kaggle GPU). Each model reads 4 slightly shifted views and the scores are averaged. A finding is only "High" when both models agree.
+    - Photo robustness: on photo-like images the ResNet's AUC went from 0.663 to 0.803 (NIH) and from 0.609 to 0.687 (TB sets), with no loss on clean films.
+    - Recalibrated operating points (Youden's J on one half of held-out NIH patients, checked on the other half). Precision mode now finds about 65% of findings at 83% specificity on clean films (62% / 82% on photos). Before, it found only 14%.
+    - Fast mode alone is more sensitive (74% / 65%), and raises more false alarms.
+  - **Tuberculosis head:** logistic regression on the models' image features, trained on the public Shenzhen and Montgomery TB sets. AUC 0.92 in fast mode and 0.94 in precision mode, with sensitivity 90% at specificity 70% / 82%. These figures are shown with the result.
+  - **Chest X-ray check:** the analysis is hidden when the image does not look like a frontal chest film (distance to the chest-film feature distribution). It accepts 99% of chest films and rejects 91% of other images.
+  - Everything is rebuilt and measured by `scripts/model/export_xrv.py`, `scripts/model/train/` and the Kaggle notebooks in `scripts/model/kaggle/`. Results: [MODEL_EVAL.md](docs/MODEL_EVAL.md), [MODEL_EVAL_ROBUST_res.md](docs/MODEL_EVAL_ROBUST_res.md), [MODEL_CALIBRATION_res.md](docs/MODEL_CALIBRATION_res.md).
 - Models and runtime (≈3.9 MB gzipped) download only when Analyse is first used, then stay cached for offline use. No image leaves the device.
-- Clearly labelled beta and not a medical diagnosis. Some of the datasets behind the weights (CheXpert, MIMIC-CXR) are licensed for research only: review this before any commercial use.
+- Measured on public datasets and simulated photos, not yet on real phone photos of films. Clearly labelled beta and not a medical diagnosis. Some of the datasets behind the weights (CheXpert, MIMIC-CXR) are licensed for research only: review this before any commercial use.
 
 ## Request reader (beta)
 
