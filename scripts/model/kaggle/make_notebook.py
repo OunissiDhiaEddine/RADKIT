@@ -145,20 +145,78 @@ print(f"\\n{'PAUSED: run again with this output attached' if paused else 'FINISH
 ]
 
 
-def main():
+CAL_CELLS = [
+    (MD, """# RADKIT: operating points for the fine-tuned ResNet
+
+Short follow-up to radkit-train (about 1 h). Inputs: NIH Chest X-rays, Pulmonary Chest X-Ray Abnormalities, and the
+output of the radkit-train run (it holds xrv-resnet50-512-robust.v1.onnx). Writes the new operating points and a
+report to the output, in radkit-calibration.zip."""),
+    (CODE, """REPO = "https://github.com/OunissiDhiaEddine/RADKIT.git"
+BRANCH = "claude/project-thread-ief3pk"
+N_FILMS = 4000   # held-out NIH films used to set the points"""),
+    (CODE, """import os, shutil, subprocess, sys, glob
+def run(cmd):
+    print("$", " ".join(cmd), flush=True)
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    for line in p.stdout:
+        if "Warning" not in line:
+            print(line, end="", flush=True)
+    if p.wait():
+        raise SystemExit(f"failed ({p.returncode}): {' '.join(cmd)}")
+
+W = "/kaggle/working"
+cands = [d for d in ("/kaggle/temp", "/tmp") if os.path.isdir(d) and os.access(d, os.W_OK)]
+SCRATCH = max(cands, key=lambda d: shutil.disk_usage(d).free)
+SRC = f"{SCRATCH}/RADKIT"
+if not os.path.exists(SRC):
+    run(["git", "clone", "--depth", "1", "-b", BRANCH, REPO, SRC])
+run(["git", "-C", SRC, "log", "-1", "--format=%h %s"])
+run([sys.executable, "-m", "pip", "install", "-q", "torchxrayvision", "onnx", "scikit-image"])
+try:  # GPU inference when it installs cleanly; otherwise CPU (slower, same numbers)
+    run([sys.executable, "-m", "pip", "install", "-q", "onnxruntime-gpu"])
+except SystemExit:
+    run([sys.executable, "-m", "pip", "install", "-q", "onnxruntime"])
+os.environ["XRV_CACHE"] = f"{SCRATCH}/xrv/"
+os.makedirs(f"{SRC}/public/models", exist_ok=True)
+os.makedirs(f"{W}/results", exist_ok=True)
+os.chdir(SRC)
+run([sys.executable, "scripts/model/export_xrv.py", "resnet"])
+tuned = glob.glob("/kaggle/input/**/xrv-resnet50-512-robust.v1.onnx", recursive=True)
+assert tuned, "Attach the radkit-train output (Add Input > Your Work) that holds xrv-resnet50-512-robust.v1.onnx"
+shutil.copy(tuned[0], f"{SRC}/public/models/")
+nih = [d for d in glob.glob("/kaggle/input/*") if glob.glob(f"{d}/Data_Entry_2017*.csv") or glob.glob(f"{d}/*/Data_Entry_2017*.csv")]
+print("NIH at", nih)"""),
+    (CODE, """os.chdir(f"{SRC}/scripts/model/train")
+run([sys.executable, "calibrate.py", nih[0], "/kaggle/input", "--key", "res", "--n", str(N_FILMS),
+     "--original", f"{SRC}/public/models/xrv-resnet50-512-all.v1.onnx",
+     "--tuned", f"{SRC}/public/models/xrv-resnet50-512-robust.v1.onnx"])
+for f in [f"{SRC}/docs/MODEL_CALIBRATION_res.md", f"{SRC}/public/models/xrv-resnet50-512-robust.v1.op.json"]:
+    shutil.copy(f, f"{W}/results/")
+shutil.make_archive(f"{W}/radkit-calibration", "zip", f"{W}/results")
+print(open(f"{W}/results/MODEL_CALIBRATION_res.md").read())
+print("FINISHED")"""),
+]
+
+
+def write(cells, name):
     nb = {"nbformat": 4, "nbformat_minor": 5,
           "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"},
                        "language_info": {"name": "python"}},
           "cells": []}
-    for i, (kind, src) in enumerate(CELLS):
+    for i, (kind, src) in enumerate(cells):
         c = {"cell_type": kind, "id": f"c{i}", "metadata": {}, "source": src.splitlines(keepends=True)}
         if kind == CODE:
             c.update(execution_count=None, outputs=[])
         nb["cells"].append(c)
-    out = os.path.join(os.path.dirname(__file__), "radkit-train.ipynb")
+    out = os.path.join(os.path.dirname(__file__), name)
     with open(out, "w") as f:
         json.dump(nb, f, indent=1)
     print("wrote", out)
+
+
+def main():
+    write(CELLS, "radkit-train.ipynb")
+    write(CAL_CELLS, "radkit-calibrate.ipynb")
 
 
 if __name__ == "__main__":
