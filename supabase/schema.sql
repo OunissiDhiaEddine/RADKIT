@@ -229,3 +229,111 @@ grant execute on function public.set_access_status(uuid, public.access_status) t
 grant execute on function public.delete_account(uuid) to authenticated;
 grant execute on function public.touch_last_seen() to authenticated;
 grant execute on function public.ping() to anon, authenticated;
+
+-- ───────────────────────── Suggestion box ─────────────────────────
+-- Approved users suggest new features, additions or changes to an incidence; administrators read them in
+-- the admin dashboard. Users read only their own; every write goes through the functions below.
+create table if not exists public.suggestions (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  author_name text not null default '',
+  category text not null default 'other' check (category in ('feature', 'addition', 'incidence', 'other')),
+  incidence_id text check (incidence_id is null or char_length(incidence_id) <= 60),
+  body text not null check (char_length(body) between 3 and 2000),
+  status text not null default 'new' check (status in ('new', 'read', 'done')),
+  created_at timestamptz not null default now(),
+  handled_at timestamptz
+);
+create index if not exists suggestions_created_at_idx on public.suggestions (created_at desc);
+create index if not exists suggestions_user_id_idx on public.suggestions (user_id);
+
+alter table public.suggestions enable row level security;
+revoke all on table public.suggestions from anon, authenticated;
+grant select on table public.suggestions to authenticated;
+
+drop policy if exists "suggestions: read own or all if admin" on public.suggestions;
+create policy "suggestions: read own or all if admin"
+  on public.suggestions for select
+  to authenticated
+  using (user_id = (select auth.uid()) or (select public.is_admin()));
+
+-- Approved user action: send a suggestion. At most 20 a day per user.
+create or replace function public.submit_suggestion(p_category text, p_body text, p_incidence_id text default null)
+returns public.suggestions
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  me public.profiles;
+  result public.suggestions;
+begin
+  select * into me from public.profiles where id = auth.uid() and status = 'approved';
+  if me.id is null then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if (select count(*) from public.suggestions s where s.user_id = me.id and s.created_at > now() - interval '1 day') >= 20 then
+    raise exception 'too many suggestions today' using errcode = '54000';
+  end if;
+  insert into public.suggestions (user_id, author_name, category, incidence_id, body)
+  values (
+    me.id,
+    left(coalesce(nullif(btrim(me.full_name), ''), me.email, ''), 120),
+    case when p_category in ('feature', 'addition', 'incidence', 'other') then p_category else 'other' end,
+    nullif(left(btrim(coalesce(p_incidence_id, '')), 60), ''),
+    left(btrim(p_body), 2000)
+  )
+  returning * into result;
+  return result;
+end;
+$$;
+
+-- Administrator action: mark a suggestion new, read or done.
+create or replace function public.set_suggestion_status(target bigint, new_status text)
+returns public.suggestions
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  result public.suggestions;
+begin
+  if not public.is_admin() then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  if new_status not in ('new', 'read', 'done') then
+    raise exception 'bad status' using errcode = '22023';
+  end if;
+  update public.suggestions
+     set status = new_status,
+         handled_at = case when new_status = 'new' then null else now() end
+   where id = target
+  returning * into result;
+  if result.id is null then
+    raise exception 'suggestion not found' using errcode = 'P0002';
+  end if;
+  return result;
+end;
+$$;
+
+-- Administrator action: delete a suggestion.
+create or replace function public.delete_suggestion(target bigint)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  delete from public.suggestions where id = target;
+end;
+$$;
+
+revoke all on function public.submit_suggestion(text, text, text) from public, anon;
+revoke all on function public.set_suggestion_status(bigint, text) from public, anon;
+revoke all on function public.delete_suggestion(bigint) from public, anon;
+grant execute on function public.submit_suggestion(text, text, text) to authenticated;
+grant execute on function public.set_suggestion_status(bigint, text) to authenticated;
+grant execute on function public.delete_suggestion(bigint) to authenticated;

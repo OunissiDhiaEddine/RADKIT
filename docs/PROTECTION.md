@@ -6,7 +6,7 @@ RADKIT is source-available (see [LICENSE](../LICENSE)): anyone can read the code
 
 The rendered 3D plates (`public/plates`), the converted 3D body mesh (`src/three/body.bin`) and the AI model weights (`public/models`) live in a private repository (`scripts/assets.json`). `scripts/fetch-assets.mjs` downloads them before `dev` and `build`, using the `ASSETS_GITHUB_TOKEN` environment variable (a fine-grained GitHub token with read-only "Contents" access to that repository only). On Vercel the build stops if the token is missing.
 
-After re-rendering plates or retraining a model, commit the new files to the private assets repository (same folder layout: `plates/`, `models/`, `three/body.bin`). Pin `ref` in `scripts/assets.json` to a commit for reproducible builds.
+After re-rendering plates or retraining a model, commit the new files to the private assets repository (same folder layout: `plates/`, `models/`, `three/body.bin`, `refs/`). Pin `ref` in `scripts/assets.json` to a commit for reproducible builds.
 
 ## 1. Only approved users can download the app
 
@@ -18,6 +18,7 @@ The built app is split in two:
 | Everything else: the incidence content, the 3D scenes and engine, the 3D body mesh, the camera and request-reader code | `/assets/p/*` | Approved users |
 | Rendered 3D plates | `/plates/*` | Approved users |
 | AI models | `/models/*` | Approved users |
+| Real reference radiographs (third-party, freely licensed, credited in the app) | `/refs/*` | Approved users |
 
 How it works:
 

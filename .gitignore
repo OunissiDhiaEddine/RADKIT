@@ -12,4 +12,5 @@ __pycache__/
 # Private assets (© Dhia Eddine Ounissi), downloaded by scripts/fetch-assets.mjs, never committed
 public/plates/
 public/models/
+public/refs/
 src/three/body.bin

@@ -1,4 +1,4 @@
-// Downloads RADKIT's private assets (rendered 3D plates, 3D body mesh, AI models) before `dev` and `build`.
+// Downloads RADKIT's private assets (rendered 3D plates, 3D body mesh, AI models, reference radiographs) before `dev` and `build`.
 // They are not in this public repository: they live in a private repository and are © Dhia Eddine Ounissi.
 //
 // Needs ASSETS_GITHUB_TOKEN: a GitHub token with read access to that repository (set on Vercel).
@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 const cfg = JSON.parse(readFileSync(new URL('./assets.json', import.meta.url), 'utf8'));
 // Where each folder of the private repository goes in this one.
-const targets = { plates: 'public/plates', models: 'public/models', three: 'src/three' };
+const targets = { plates: 'public/plates', models: 'public/models', three: 'src/three', refs: 'public/refs' };
 const required = ['src/three/body.bin', 'public/plates/room.webp', 'public/models/xrv-densenet121-all.v2.onnx'];
 
 const present = required.every((f) => existsSync(f));

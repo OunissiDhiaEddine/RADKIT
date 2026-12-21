@@ -6,7 +6,7 @@ import { next } from '@vercel/functions';
 import { COOKIE, checkPass, readCookie } from './api/_token.js';
 
 export const config = {
-  matcher: ['/assets/p/:path*', '/plates/:path*', '/models/:path*', '/protected-files.json']
+  matcher: ['/assets/p/:path*', '/plates/:path*', '/models/:path*', '/refs/:path*', '/protected-files.json']
 };
 
 export default async function middleware(request) {
