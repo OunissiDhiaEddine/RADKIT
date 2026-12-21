@@ -1,6 +1,6 @@
 import { Ban, Check, RefreshCw, RotateCcw, Search, ShieldCheck, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, NavLink } from 'react-router-dom';
 import { useAccess, type AccessStatus, type Profile } from '../access/AccessProvider';
 import { PROFESSIONS } from '../access/AuthForms';
 import { useLang, useT, type UiKey } from '../i18n';
@@ -23,10 +23,35 @@ const STATUS_LABEL: Record<AccessStatus, UiKey> = {
   revoked: 'stRevokedOne'
 };
 
-/** Number of pending requests, for the badge in the navigation. Admins only. */
+/** Users / Suggestions switch at the top of the admin dashboard. */
+export function AdminTabs() {
+  const tr = useT();
+  const [pending, fresh] = useAdminCounts();
+  return (
+    <nav className="seg admin-tabs" aria-label={tr('admin')}>
+      <NavLink to="/admin" end>
+        {tr('adminUsers')}
+        {pending > 0 && <span className="seg-count">{pending}</span>}
+      </NavLink>
+      <NavLink to="/admin/suggestions">
+        {tr('suggestions')}
+        {fresh > 0 && <span className="seg-count">{fresh}</span>}
+      </NavLink>
+      <NavLink to="/admin/refs">{tr('refsTab')}</NavLink>
+    </nav>
+  );
+}
+
+/** Pending access requests + new suggestions, for the badge in the navigation. Admins only. */
 export function usePendingCount() {
+  const [pending, fresh] = useAdminCounts();
+  return pending + fresh;
+}
+
+function useAdminCounts(): [number, number] {
   const { profile } = useAccess();
   const [n, setN] = useState(0);
+  const [fresh, setFresh] = useState(0);
   const isAdmin = !!profile?.is_admin && profile.status === 'approved';
   useEffect(() => {
     if (!isAdmin || !supabase) return;
@@ -37,6 +62,8 @@ export function usePendingCount() {
         .select('id', { count: 'exact', head: true })
         .eq('status', 'pending');
       if (alive && typeof count === 'number') setN(count);
+      const sg = await supabase!.from('suggestions').select('id', { count: 'exact', head: true }).eq('status', 'new');
+      if (alive && typeof sg.count === 'number') setFresh(sg.count);
     };
     void load();
     const id = setInterval(load, 60_000);
@@ -47,7 +74,7 @@ export function usePendingCount() {
       window.removeEventListener('radkit:admin-change', load);
     };
   }, [isAdmin]);
-  return isAdmin ? n : 0;
+  return isAdmin ? [n, fresh] : [0, 0];
 }
 
 function useDate() {
@@ -235,6 +262,8 @@ export function Admin() {
           {tr('refresh')}
         </button>
       </div>
+
+      <AdminTabs />
 
       <div className="admin-stats">
         {FILTERS.slice(0, 4).map((f) => (

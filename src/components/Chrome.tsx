@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { useLang, useT } from '../i18n';
@@ -43,9 +44,7 @@ export function Credit() {
   return (
     <footer className="credit">
       © {YEAR} {AUTHOR} · RADKIT · {tr('rightsReserved')} ·{' '}
-      <a href="/licenses.txt" target="_blank" rel="noopener">
-        {tr('licences')}
-      </a>
+      <Link to="/licence">{tr('licenceLink')}</Link>
     </footer>
   );
 }

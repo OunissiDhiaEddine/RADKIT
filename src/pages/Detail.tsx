@@ -2,6 +2,7 @@ import { AlertTriangle, BookOpen, Box, Check, ChevronLeft, ChevronRight, Crossha
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { plateCount, plateSrc } from '../components/PlateView';
+import { RefXray } from '../components/RefXray';
 import { incidenceById, incidencesByPart, partById, type Exposure } from '../content';
 import { useT } from '../i18n';
 import { pushRecent, useFavorites } from '../lib/store';
@@ -209,14 +210,17 @@ export function Detail() {
           <h2>
             <Check /> {tr('criteria')}
           </h2>
-          <ul className="bullets">
-            {inc.criteria.map((s, k) => (
-              <li key={k}>
-                <Check />
-                <span>{tr(s)}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="crit-body">
+            <ul className="bullets">
+              {inc.criteria.map((s, k) => (
+                <li key={k}>
+                  <Check />
+                  <span>{tr(s)}</span>
+                </li>
+              ))}
+            </ul>
+            <RefXray id={inc.id} />
+          </div>
         </section>
         <section className="card sec">
           <h2>
