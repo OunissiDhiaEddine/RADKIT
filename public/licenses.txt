@@ -1,0 +1,45 @@
+RADKIT · Third-party licences / Licences tierces
+© 2026 Dhia Eddine Ounissi. RADKIT itself is proprietary, all rights reserved.
+
+RADKIT includes the open-source components and data below. Each keeps its own licence.
+
+Libraries
+- React, React DOM (MIT) · Copyright (c) Meta Platforms, Inc. and affiliates
+- React Router (MIT) · Copyright (c) React Training LLC, Remix Software Inc.
+- Supabase JS client (MIT) · Copyright (c) Supabase
+- Lucide icons (ISC) · Copyright (c) Lucide Contributors
+- three.js (MIT) · Copyright (c) 2010-2026 three.js authors
+- ONNX Runtime Web (MIT) · Copyright (c) Microsoft Corporation
+- Tesseract.js and tesseract.js-core (Apache-2.0) · Tesseract.js authors; Tesseract OCR, Google and contributors
+- Tesseract trained data for French and English, @tesseract.js-data (MIT packaging; tessdata Apache-2.0)
+- wasm-feature-detect (Apache-2.0) · Google LLC
+- Workbox (MIT) · Google LLC
+
+Models and data
+- Human base mesh and skeleton: MakeHuman community assets, CC0 1.0 (public domain dedication).
+- Chest X-ray model: TorchXRayVision DenseNet-121 "all" (Apache-2.0), Cohen et al. Some datasets behind
+  the weights (CheXpert, MIMIC-CXR) are licensed for research use only.
+- Handwriting model: TrOCR (MIT, Microsoft), fine-tuned by the RADKIT author; RIMES data (MIT, Teklia).
+
+MIT licence (applies to the MIT components above, with their copyright lines)
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions: The above copyright notice and this
+permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+ISC licence (Lucide)
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without
+fee is hereby granted, provided that the above copyright notice and this permission notice appear
+in all copies. THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES.
+
+Apache License 2.0 (Tesseract.js, Tesseract, tessdata, wasm-feature-detect, TorchXRayVision)
+Full text: https://www.apache.org/licenses/LICENSE-2.0
+These components are used without modification, except the TorchXRayVision weights, which were
+converted to the ONNX format.

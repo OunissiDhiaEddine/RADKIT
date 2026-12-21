@@ -1,27 +1,52 @@
+<p align="center">
+  <img src="public/favicon.svg" width="112" height="112" alt="RADKIT logo: a radiation trefoil inside a scan frame" />
+</p>
+
 # RADKIT
 
 **La boîte à outils du manipulateur radio · The radiology technician's toolkit.**
 
-RADKIT is a Progressive Web App for radiographers. It installs on phones and computers and works offline, in French and English.
+RADKIT is a Progressive Web App for radiographers. It installs on phones and computers and works offline, in French and English. The AI tools run on the device: photos are never uploaded.
+
+**Live app:** [radkit.vercel.app](https://radkit.vercel.app) (access on approval, see [Access](#access))
+
+## Screenshots
+
+![Body picker with the chest selected and its projections listed](docs/images/body-picker.jpg)
+
+| Projection sheet | Interactive 3D viewer |
+| --- | --- |
+| ![Knee notch view: 3D positioning plates, central ray and instructions](docs/images/projection.jpg) | ![Cross-table hip view opened in the 3D viewer](docs/images/viewer-3d.jpg) |
+
+| Diagnosis camera (beta) | On a phone, light | On a phone, dark |
+| --- | --- | --- |
+| <img src="docs/images/diagnosis-camera.jpg" width="520" alt="Chest film analysed on the device, with findings and heatmap" /> | <img src="docs/images/phone-light.jpg" width="190" alt="Body picker on a phone, elbow selected, light theme" /> | <img src="docs/images/phone-dark.jpg" width="190" alt="Body picker on a phone, ankle selected, dark theme" /> |
 
 ## Modules
 
-| Module | Status |
-| --- | --- |
-| **Incidence finder**: body part → projection → positioning plates, step-by-step positioning, central ray, collimation, indicative exposure factors, image quality criteria and what the doctor is looking for | ✅ Phase 1 |
-| **Diagnosis camera**: photograph a film, get contrast/adjustment guidance and an on-device AI reading | 🧪 Phase 2 (beta) |
-| **Request reader**: reads the doctor's handwriting to find the requested projection | 🧪 Phase 3 (beta) |
+| Module | Address | Status |
+| --- | --- | --- |
+| **Incidence finder**: body part → projection → positioning plates, step-by-step positioning, central ray, collimation, indicative exposure factors, image quality criteria and what the doctor is looking for | `/incidences` | ✅ Available |
+| **Diagnosis camera**: photograph a film, get contrast/adjustment guidance and an on-device AI reading | `/camera` | 🧪 Beta |
+| **Request reader**: photograph the doctor's handwritten request and open the projections it asks for | `/handwriting` | 🧪 Beta |
 
-See [docs/ROADMAP.md](docs/ROADMAP.md).
+What comes next: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Access
 
-RADKIT is invite-only during its launch: visitors request access, and the administrator approves, declines or revokes users from the **Admin** dashboard. Accounts are handled by Supabase (free plan). Setup and administration: [docs/ACCESS.md](docs/ACCESS.md).
+RADKIT is private to a small team.
+
+- **Co-workers** type their name and tap **Request access**. No email, no password. Once approved, the app opens on that device without asking again.
+- **The administrator** signs in with an email and password at `/admin`, an address the app never shows to co-workers, and approves, declines, revokes or deletes requests there.
+- Requests are stored in Supabase (free plan) and protected by database rules. Without the Supabase settings the app stays locked.
+
+Setup and administration: [docs/ACCESS.md](docs/ACCESS.md). How the app, the 3D data and the models are protected from copying: [docs/PROTECTION.md](docs/PROTECTION.md).
 
 ## Incidence finder
 
-- 40 projections across 14 body parts (chest, abdomen, shoulder, elbow, forearm, wrist, hand, pelvis/hip, knee, ankle, foot, cervical and lumbar spine, skull and sinuses), including French eponyms (Blondeau, Hirtz, Lamy, Lequesne, Schuss, Lauenstein…).
-- Every plate is drawn in code from one drawing kit (`src/illustrations`), so all illustrations share the same style and follow the light/dark theme.
+- 74 projections across 19 body parts (chest, ribs and sternum, abdomen, shoulder, arm, elbow, forearm, wrist, hand, pelvis/hip, thigh, knee, leg, ankle, foot, cervical, thoracic and lumbar spine, skull and face), including French eponyms (Blondeau, Hirtz, Lamy, Lequesne, Schuss, Lauenstein, Worms, Béclère…).
+- Pick a region on an interactive 3D body (`src/three/picker.ts`): the camera glides to it and its projections slide in. The flat body map stays as a fallback when WebGL is missing.
+- Every plate is a 3D scene (`src/three/scenes`) on one CC0 human model, pre-rendered to WebP (`public/plates`, private, not committed); each projection can also be opened in an interactive 3D viewer.
 - Search accepts French and English names and eponyms, without accents (e.g. `blondeau`, `waters`, `scapho`, `profil genou`).
 - Favourites and recently viewed projections are stored on the device.
 
@@ -40,11 +65,20 @@ Exposure values are indicative for an average adult on a digital detector. They 
 - Models and runtime (≈3.9 MB gzipped) download only when Analyse is first used, then stay cached for offline use. No image leaves the device.
 - Clearly labelled beta and not a medical diagnosis. Some of the datasets behind the weights (CheXpert, MIMIC-CXR) are licensed for research only: review this before any commercial use.
 
+## Request reader (beta)
+
+- Take or import a photo of the request, rotate it and crop to the handwritten lines. The request can also be typed, and the text that was read stays editable.
+- Tesseract (WebAssembly, French + English) finds the lines, then a TrOCR-small model fine-tuned for French handwriting and exam requests re-reads the ones it is unsure of.
+- The text is matched to the catalogue: body parts, views, sides, eponyms and usual shorthand (`F+P`, `3/4`, `D/G`…). Requests for another modality, or for a region RADKIT does not cover yet, are flagged.
+- About 70 MB download on first use, then available offline. The photo never leaves the device.
+- The end-to-end tests so far use synthetic handwriting, so always compare with the original request. How it works, training, test results and model licences: [docs/HANDWRITING.md](docs/HANDWRITING.md).
+
 ## Stack
 
 - Vite + React + TypeScript, React Router
+- ONNX Runtime Web and Tesseract.js for the on-device AI
 - `vite-plugin-pwa` (Workbox): installable, offline, update prompt
-- Static site on Vercel's free tier, with Supabase (free plan) for accounts and access requests
+- Static site on Vercel's free tier, with Supabase (free plan) for access requests and the administrator account
 - One Vercel cron function (`api/keepalive.js`) keeps the free Supabase project from pausing
 
 ## Development
@@ -52,40 +86,63 @@ Exposure values are indicative for an average adult on a digital detector. They 
 ```bash
 npm install
 cp .env.example .env.local   # Supabase URL + publishable key (see docs/ACCESS.md)
-npm run dev            # http://localhost:5173
-npm run build          # type-check + production build in dist/
-npm run preview        # serve the production build
-npm run check:content  # validates every incidence (FR + EN, exposure ranges, illustration present)
-node scripts/icons.cjs # regenerates the PWA icons (needs Playwright)
+npm run dev                  # http://localhost:5173
+npm run build                # type-check + production build in dist/
+npm run preview              # serve the production build
+npm run typecheck            # type-check only
+npm run check:content        # validates every incidence (FR + EN, exposure ranges, 3D scene and plates present)
+npm run check:handwriting    # runs sample requests through the request matcher
+node scripts/icons.cjs       # regenerates the PWA icons from public/favicon.svg (needs Playwright)
 ```
 
+`dev` and `build` first download the private assets (3D plates into `public/plates`, the body mesh into `src/three/body.bin`, the AI models into `public/models`) with `scripts/fetch-assets.mjs`, then copy the OCR engine from `node_modules` into `public/ocr`. None of these are committed. The assets come from a private repository and need `ASSETS_GITHUB_TOKEN`; without it the app builds only for its author. See [docs/PROTECTION.md](docs/PROTECTION.md).
+
 ## Deploy on Vercel
+
+The live app is already connected: every merge into `main` deploys to [radkit.vercel.app](https://radkit.vercel.app), and every pull request gets a preview. To set up a new copy:
 
 1. In Vercel, **Add New → Project** and import this GitHub repository.
 2. Framework preset: **Vite** (detected). Build command `npm run build`, output `dist` (already set in `vercel.json`).
 3. Add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (see [docs/ACCESS.md](docs/ACCESS.md)). Without them the app stays locked on a "Service unavailable" screen.
 4. Deploy.
 
-`vercel.json` rewrites routes to `index.html` (client-side routing) and sets long-term caching on hashed assets.
+`vercel.json` rewrites routes to `index.html` (client-side routing), sets long-term caching on hashed assets and AI models, and schedules the daily keep-alive.
+
+Model files in `public/models` are cached for a year, so a changed model needs a new version in its file name.
 
 ## Adding or editing an incidence
 
 1. Add the entry in `src/content/incidences/*.ts` (every text is `t('français', 'English')`).
-2. Draw its plate(s) in `src/illustrations/plates/*.tsx` with the kit primitives (`Plate`, `XRay`, `Detector`, `Cross`, `Field`, `Angle`, mannequins from `anatomy.tsx`).
-3. Register the plates in `src/illustrations/index.ts`.
-4. Run `npm run check:content`.
+2. Describe its 3D scene in `src/three/scenes/*.ts` (pose, IK targets, equipment, detector, central ray, field, angle arcs, landmarks).
+3. Preview it: `npm run dev`, then open `/render.html` and call `renderPlate('<id>', 0)` in the console (or `node scripts/3d/sheet.cjs out.png <id>` with the dev server on port 5199).
+4. Render the plates: `npm run render:plates -- <id>` (headless Chromium, software WebGL is fine).
+5. Run `npm run check:content`.
 
 ## Project structure
 
 ```
 src/
+  access/           access gate, name-only request form, admin sign-in, session + status provider
+  camera/           diagnosis camera: capture, crop, quality checks, AI model, findings
+  components/       layout, body map, plate view, update prompt, logo
   content/          incidence data (FR/EN), body parts and regions
-  illustrations/    drawing kit, anatomy builders, plates per region
-  access/           access gate, request/sign-in forms, session + status provider
-  pages/            Home, Finder, Part, Detail, Beta, Settings, Admin
-  components/       Layout, body map, update prompt, logo
+  handwriting/      request reader: photo preparation, OCR, handwriting model, request matcher
+  illustrations/    2D drawing kit and mannequin (fallback body map)
+  three/            3D engine: body mesh, studio, equipment, scenes, body picker, 3D viewer
   lib/              search, local storage (favourites, recent, theme), Supabase client
+  pages/            Home, Finder, PartPage, Detail, Camera, Handwriting, Settings, Admin, NotFound
+  i18n.tsx          language provider and UI strings
+public/models/      AI models (ONNX, private, not committed), downloaded by the app on first use
+scripts/            content and matcher checks, OCR asset copy, icons
+  model/            model export and training
+  handwriting-eval/ end-to-end test of the request reader
 supabase/schema.sql database tables, security rules and admin functions
 api/keepalive.js    daily cron that keeps the free Supabase project awake
-  i18n.tsx          language provider and UI strings
+api/unlock.js       gives approved users the signed cookie that unlocks the protected files
+middleware.js       refuses the protected files (app code, 3D data, plates, models) without that cookie
+docs/               access setup, protection, request reader, roadmap, README pictures
 ```
+
+## Licence
+
+© 2026 Dhia Eddine Ounissi. **All rights reserved.** RADKIT is source-available, not open source: you can read and study the code, but you may not deploy, host or redistribute it without written permission. The rendered 3D plates, the 3D body mesh and the AI model weights are private and not in this repository; the screenshots above are shown for presentation only and may not be reused. See [LICENSE](LICENSE). Third-party components keep their own licences, listed in [public/licenses.txt](public/licenses.txt) and served by the app at `/licenses.txt`.

@@ -1,32 +1,57 @@
-import { Route, Routes } from 'react-router-dom';
-import { Gate } from './access/Gate';
-import { Layout } from './components/Layout';
-import { Admin } from './pages/Admin';
-import { Camera } from './pages/Camera';
-import { Detail } from './pages/Detail';
-import { Finder } from './pages/Finder';
-import { Handwriting } from './pages/Handwriting';
-import { Home } from './pages/Home';
-import { NotFound } from './pages/NotFound';
-import { PartPage } from './pages/PartPage';
-import { Settings } from './pages/Settings';
+import { RefreshCw, WifiOff } from 'lucide-react';
+import { Component, lazy, Suspense, type ReactNode } from 'react';
+import { Gate, GateShell, Splash } from './access/Gate';
+import { ensureUnlocked } from './access/unlock';
+import { useT } from './i18n';
+
+// Everything behind the gate is a separate download that the server only hands to approved users.
+const Protected = lazy(() => ensureUnlocked().then(() => import('./Protected')));
+
+function LoadFailed() {
+  const tr = useT();
+  return (
+    <GateShell>
+      <section className="card gate-card status neutral" aria-live="polite">
+        <div className="status-icon">
+          <WifiOff />
+        </div>
+        <h1>{tr('loadFailedTitle')}</h1>
+        <p className="muted">{tr('loadFailedText')}</p>
+        <div className="gate-actions">
+          <button className="btn primary" onClick={() => location.reload()}>
+            <RefreshCw size={16} />
+            {tr('reloadApp')}
+          </button>
+        </div>
+      </section>
+    </GateShell>
+  );
+}
+
+class LoadBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? <LoadFailed /> : this.props.children;
+  }
+}
 
 export function App() {
   return (
     <Gate>
-      <Layout>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/incidences" element={<Finder />} />
-          <Route path="/incidences/:part" element={<PartPage />} />
-          <Route path="/incidences/:part/:id" element={<Detail />} />
-          <Route path="/camera" element={<Camera />} />
-          <Route path="/handwriting" element={<Handwriting />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </Layout>
+      <LoadBoundary>
+        <Suspense
+          fallback={
+            <GateShell>
+              <Splash />
+            </GateShell>
+          }
+        >
+          <Protected />
+        </Suspense>
+      </LoadBoundary>
     </Gate>
   );
 }

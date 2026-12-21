@@ -1,11 +1,13 @@
-import { AlertTriangle, BookOpen, Check, ChevronLeft, ChevronRight, Crosshair, Gauge, Info, ListOrdered, Scan, Star, Stethoscope } from 'lucide-react';
-import { useEffect } from 'react';
+import { AlertTriangle, BookOpen, Box, Check, ChevronLeft, ChevronRight, Crosshair, Gauge, Info, ListOrdered, Scan, Star, Stethoscope, X } from 'lucide-react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { plates } from '../illustrations';
+import { plateCount, plateSrc } from '../components/PlateView';
 import { incidenceById, incidencesByPart, partById, type Exposure } from '../content';
 import { useT } from '../i18n';
 import { pushRecent, useFavorites } from '../lib/store';
 import { NotFound } from './NotFound';
+
+const Viewer = lazy(() => import('../three/Viewer'));
 
 const range = (r: [number, number] | number) => (Array.isArray(r) ? (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`) : `${r}`);
 const fmt = (n: number) => String(n).replace('.', ',');
@@ -80,8 +82,10 @@ export function Detail() {
   const { part, id } = useParams();
   const inc = id ? incidenceById[id] : undefined;
   const { has, toggle } = useFavorites();
+  const [live, setLive] = useState<number | null>(null);
   useEffect(() => {
     if (inc) pushRecent(inc.id);
+    setLive(null);
   }, [inc]);
   if (!inc || inc.part !== part) return <NotFound />;
   const p = partById[inc.part];
@@ -89,7 +93,7 @@ export function Detail() {
   const i = siblings.findIndex((s) => s.id === inc.id);
   const prev = siblings[i - 1];
   const next = siblings[i + 1];
-  const ps = plates[inc.id] ?? [];
+  const n = plateCount(inc.id);
   const fav = has(inc.id);
   return (
     <article>
@@ -119,13 +123,27 @@ export function Detail() {
         </button>
       </header>
 
-      <div className={`plates${ps.length > 1 ? ' two' : ''}`}>
-        {ps.map((P, k) => (
-          <figure key={k} className="card plate" style={{ margin: 0 }}>
-            <P />
-          </figure>
-        ))}
-      </div>
+      {live !== null ? (
+        <figure className="card plate plate-3d" style={{ margin: 0 }}>
+          <Suspense fallback={<div className="viewer3d" />}>
+            <Viewer id={inc.id} view={live} hint={tr('view3dHint')} />
+          </Suspense>
+          <button className="btn small close3d" onClick={() => setLive(null)}>
+            <X size={15} /> {tr('close3d')}
+          </button>
+        </figure>
+      ) : (
+        <div className={`plates${n > 1 ? ' two' : ''}`}>
+          {Array.from({ length: n }, (_, k) => (
+            <figure key={k} className="card plate" style={{ margin: 0 }}>
+              <img src={plateSrc(inc.id, k)} alt={`${tr(inc.name)} (${k + 1}/${n})`} width={960} height={720} decoding="async" />
+              <button className="btn small open3d" onClick={() => setLive(k)}>
+                <Box size={15} /> {tr('view3d')}
+              </button>
+            </figure>
+          ))}
+        </div>
+      )}
       <div className="legend" aria-hidden="true">
         <span>
           <i /> {tr('centralRay')}

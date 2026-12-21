@@ -21,15 +21,18 @@ const ui = {
     en: 'Reads the doctor’s handwriting to find the requested projection.'
   },
   beta: { fr: 'Bêta', en: 'Beta' },
-  soon: { fr: 'Bientôt disponible', en: 'Coming soon' },
-  soonText: {
-    fr: 'Ce module est en préparation. Il fonctionnera directement sur votre appareil, sans envoyer vos images.',
-    en: 'This module is in preparation. It will run directly on your device without uploading your images.'
-  },
   open: { fr: 'Ouvrir', en: 'Open' },
   search: { fr: 'Rechercher une incidence (ex. Blondeau, scaphoïde, profil)…', en: 'Search a projection (e.g. Waters, scaphoid, lateral)…' },
   noResult: { fr: 'Aucune incidence trouvée.', en: 'No projection found.' },
   bodyPart: { fr: 'Choisissez une région', en: 'Choose a body part' },
+  scanTitle: { fr: 'Sélection anatomique', en: 'Anatomy select' },
+  scanHint: { fr: 'Touchez une région · glissez pour tourner · le dos pour le rachis', en: 'Tap a region · drag to turn · tap the back for the spine' },
+  scanBack: { fr: 'Vue d’ensemble', en: 'Full body' },
+  scanLoading: { fr: 'Initialisation du scanner…', en: 'Starting the scanner…' },
+  allParts: { fr: 'Toutes les régions', en: 'All body parts' },
+  view3d: { fr: 'Voir en 3D', en: 'View in 3D' },
+  view3dHint: { fr: 'Glissez pour tourner, pincez pour zoomer', en: 'Drag to turn, pinch to zoom' },
+  close3d: { fr: 'Fermer la 3D', en: 'Close 3D' },
   incidenceCount: { fr: 'incidences', en: 'projections' },
   incidenceOne: { fr: 'incidence', en: 'projection' },
   favorites: { fr: 'Favoris', en: 'Favourites' },
@@ -45,7 +48,6 @@ const ui = {
   pathologies: { fr: 'Ce que recherche le médecin', en: 'What the doctor is looking for' },
   tips: { fr: 'Conseils pratiques', en: 'Practical tips' },
   kv: { fr: 'Tension', en: 'Voltage' },
-  mas: { fr: 'Charge', en: 'mAs' },
   sid: { fr: 'DFD', en: 'SID' },
   sidLong: { fr: 'Distance foyer-détecteur', en: 'Source-to-image distance' },
   grid: { fr: 'Grille', en: 'Grid' },
@@ -60,7 +62,6 @@ const ui = {
     fr: 'Valeurs indicatives pour un adulte de corpulence moyenne sur détecteur numérique. Adaptez-les à votre installation, au protocole du service et aux niveaux de référence diagnostiques (NRD).',
     en: 'Indicative values for an average adult on a digital detector. Adapt them to your equipment, your department’s protocol and diagnostic reference levels (DRLs).'
   },
-  back: { fr: 'Retour', en: 'Back' },
   previous: { fr: 'Précédente', en: 'Previous' },
   next: { fr: 'Suivante', en: 'Next' },
   settings: { fr: 'Réglages', en: 'Settings' },
@@ -84,7 +85,6 @@ const ui = {
   offlineReady: { fr: 'RADKIT est prêt à fonctionner hors connexion.', en: 'RADKIT is ready to work offline.' },
   close: { fr: 'Fermer', en: 'Close' },
   notFound: { fr: 'Page introuvable.', en: 'Page not found.' },
-  figure: { fr: 'Illustration', en: 'Illustration' },
   all: { fr: 'Toutes les régions', en: 'All body parts' },
   version: { fr: 'Version', en: 'Version' },
 
@@ -112,19 +112,13 @@ const ui = {
   newRequest: { fr: 'Nouvelle demande', en: 'New request' },
   email: { fr: 'Adresse e-mail', en: 'Email address' },
   password: { fr: 'Mot de passe', en: 'Password' },
-  profession: { fr: 'Profession', en: 'Profession' },
   profTech: { fr: 'Manipulateur(trice) radio', en: 'Radiographer' },
   profStudent: { fr: 'Étudiant(e) manipulateur', en: 'Radiography student' },
   profDoctor: { fr: 'Médecin radiologue', en: 'Radiologist' },
   profOther: { fr: 'Autre professionnel de santé', en: 'Other healthcare professional' },
-  establishment: { fr: 'Établissement ou école', en: 'Hospital, clinic or school' },
-  messageOpt: { fr: 'Message pour l’administrateur (facultatif)', en: 'Message to the administrator (optional)' },
-  messagePh: { fr: 'Ex. service, ville, comment vous avez connu RADKIT…', en: 'E.g. department, city, how you heard about RADKIT…' },
   sendRequest: { fr: 'Demander l’accès', en: 'Request access' },
   signIn: { fr: 'Se connecter', en: 'Sign in' },
   signOut: { fr: 'Se déconnecter', en: 'Sign out' },
-  save: { fr: 'Enregistrer', en: 'Save' },
-  cancel: { fr: 'Annuler', en: 'Cancel' },
   errInvalid: { fr: 'E-mail ou mot de passe incorrect.', en: 'Incorrect email or password.' },
   errRate: { fr: 'Trop de tentatives. Réessayez dans quelques minutes.', en: 'Too many attempts. Try again in a few minutes.' },
   errNetwork: { fr: 'Serveur injoignable. Vérifiez votre connexion.', en: 'Server unreachable. Check your connection.' },
@@ -187,6 +181,18 @@ const ui = {
   you: { fr: 'vous', en: 'you' },
   adminBadge: { fr: 'Admin', en: 'Admin' },
   refresh: { fr: 'Actualiser', en: 'Refresh' },
+  rightsReserved: { fr: 'Tous droits réservés', en: 'All rights reserved' },
+  licences: { fr: 'Licences tierces', en: 'Third-party licences' },
+  copyNotice: {
+    fr: 'Toute copie, redistribution ou remise en ligne sans autorisation écrite est interdite.',
+    en: 'Copying, redistributing or re-hosting it without written permission is prohibited.'
+  },
+  loadFailedTitle: { fr: 'Chargement impossible', en: 'Could not load RADKIT' },
+  loadFailedText: {
+    fr: 'Une partie de l’application n’a pas pu être téléchargée. Vérifiez la connexion puis rechargez.',
+    en: 'Part of the app could not be downloaded. Check the connection, then reload.'
+  },
+  reloadApp: { fr: 'Recharger', en: 'Reload' },
   offlineCached: {
     fr: 'Hors connexion : dernier statut connu affiché.',
     en: 'Offline: showing the last known status.'
