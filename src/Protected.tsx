@@ -15,6 +15,11 @@ import { NotFound } from './pages/NotFound';
 import { PartPage } from './pages/PartPage';
 import { Settings } from './pages/Settings';
 import { Suggestions } from './pages/Suggestions';
+import { ContrastPage } from './tdm/ContrastPage';
+import { DosePage } from './tdm/DosePage';
+import { ProtocolList } from './tdm/ProtocolList';
+import { ProtocolPage } from './tdm/ProtocolPage';
+import { TimingPage } from './tdm/TimingPage';
 
 export default function Protected() {
   useEffect(() => {
@@ -30,6 +35,11 @@ export default function Protected() {
         <Route path="/incidences/:part/:id" element={<Detail />} />
         <Route path="/camera" element={<Camera />} />
         <Route path="/handwriting" element={<Handwriting />} />
+        <Route path="/tdm" element={<ProtocolList />} />
+        <Route path="/tdm/protocols/:id" element={<ProtocolPage />} />
+        <Route path="/tdm/contrast" element={<ContrastPage />} />
+        <Route path="/tdm/timing" element={<TimingPage />} />
+        <Route path="/tdm/dose" element={<DosePage />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/admin/suggestions" element={<AdminSuggestions />} />

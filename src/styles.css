@@ -197,6 +197,22 @@ h3 {
   background: var(--surface-2);
   color: var(--text);
 }
+/* Narrow windows keep the first word only, like the phone tab bar. */
+@media (max-width: 1099px) {
+  .topnav .rest {
+    display: none;
+  }
+  .topnav {
+    margin-left: 4px;
+    gap: 2px;
+  }
+  .topnav a {
+    padding: 7px 8px;
+  }
+  .topbar-inner {
+    gap: 8px;
+  }
+}
 .topnav a.active {
   background: var(--accent-soft);
   color: var(--accent-strong);
@@ -260,7 +276,7 @@ main {
   bottom: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: saturate(1.4) blur(12px);
   -webkit-backdrop-filter: saturate(1.4) blur(12px);
@@ -301,6 +317,7 @@ main {
 @media (min-width: 820px) {
   .topnav {
     display: flex;
+    white-space: nowrap;
   }
   .tabbar {
     display: none;
@@ -419,7 +436,7 @@ main {
 }
 @media (min-width: 760px) {
   .tools {
-    grid-template-columns: 1.3fr 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
   }
 }
 .tool {

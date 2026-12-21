@@ -29,6 +29,7 @@ RADKIT is a Progressive Web App for radiographers. It installs on phones and com
 | **Incidence finder**: body part → projection → positioning plates, step-by-step positioning, central ray, collimation, indicative exposure factors, image quality criteria and what the doctor is looking for | `/incidences` | ✅ Available |
 | **Diagnosis camera**: photograph a film, get contrast/adjustment guidance and an on-device AI reading | `/camera` | 🧪 Beta |
 | **Request reader**: photograph the doctor's handwritten request and open the projections it asks for | `/handwriting` | 🧪 Beta |
+| **CT (TDM)**: protocol finder, contrast helper, injection timing and dose reference levels | `/tdm` | 🧪 Beta |
 
 What comes next: [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -76,6 +77,15 @@ Exposure values are indicative for an average adult on a digital detector. They 
 - About 70 MB download on first use, then available offline. The photo never leaves the device.
 - The end-to-end tests so far use synthetic handwriting, so always compare with the original request. How it works, training, test results and model licences: [docs/HANDWRITING.md](docs/HANDWRITING.md).
 
+## CT (beta)
+
+- **Protocols:** 49 exams (phases, timing, coverage, injection, reconstructions, tips), searchable in French and English. kV and mAs are left out on purpose: they depend on the scanner.
+- **Contrast:** iodine dose by weight or iodine delivery rate, kidney check (eGFR), waiting times, previous reactions, what to do in a reaction or an extravasation. Adults, injection into a vein.
+- **Timing:** when to start each phase, and which exams use it.
+- **Dose:** French reference levels for adults and children, and a median check for a department's own values.
+- The values come from published documents (ESUR 2026, CIRTACI-SFR, ASNR, AAPM, two university hospitals), linked at the bottom of every page (`src/tdm/sources.ts`). ESUR publishes a new edition each November: check `src/tdm/safety.ts` against it once a year.
+- It is a general guide. The department's protocol and the radiologist's decision come first.
+
 ## Stack
 
 - Vite + React + TypeScript, React Router
@@ -94,6 +104,7 @@ npm run build                # type-check + production build in dist/
 npm run preview              # serve the production build
 npm run typecheck            # type-check only
 npm run check:content        # validates every incidence (FR + EN, exposure ranges, 3D scene and plates present)
+npm run check:tdm            # validates the CT tab (FR + EN, links, sources, search, calculators)
 npm run check:handwriting    # runs sample requests through the request matcher
 node scripts/icons.cjs       # regenerates the PWA icons from public/favicon.svg (needs Playwright)
 ```
@@ -130,6 +141,7 @@ src/
   components/       layout, body map, plate view, update prompt, logo
   content/          incidence data (FR/EN), body parts and regions
   handwriting/      request reader: photo preparation, OCR, handwriting model, request matcher
+  tdm/              CT tab: protocols, contrast safety and calculators, timing, dose levels, sources
   illustrations/    2D drawing kit and mannequin (fallback body map)
   three/            3D engine: body mesh, studio, equipment, scenes, body picker, 3D viewer
   lib/              search, local storage (favourites, recent, theme), Supabase client

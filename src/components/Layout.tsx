@@ -1,4 +1,4 @@
-import { Camera, House, PenLine, ScanSearch, Settings, ShieldCheck } from 'lucide-react';
+import { Camera, House, PenLine, ScanSearch, Settings, ShieldCheck, Torus } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { useT } from '../i18n';
@@ -28,7 +28,8 @@ export function Layout({ children }: { children: ReactNode }) {
     { to: '/', end: true, icon: <House />, label: tr('home') },
     { to: '/incidences', icon: <ScanSearch />, label: tr('incidences') },
     { to: '/camera', icon: <Camera />, label: tr('camera'), beta: true },
-    { to: '/handwriting', icon: <PenLine />, label: tr('handwriting'), beta: true }
+    { to: '/handwriting', icon: <PenLine />, label: tr('handwriting'), beta: true },
+    { to: '/tdm', icon: <Torus />, label: tr('tdm'), beta: true }
   ];
   return (
     <div className="app">
@@ -41,7 +42,10 @@ export function Layout({ children }: { children: ReactNode }) {
           <nav className="topnav" aria-label="Main">
             {nav.map((n) => (
               <NavLink key={n.to} to={n.to} end={n.end}>
-                {n.label}
+                <span>
+                  {n.label.split(' ')[0]}
+                  <span className="rest"> {n.label.split(' ').slice(1).join(' ')}</span>
+                </span>
                 {n.beta && <span className="chip beta">β</span>}
               </NavLink>
             ))}
