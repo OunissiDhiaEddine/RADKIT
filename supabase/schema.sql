@@ -231,13 +231,13 @@ grant execute on function public.touch_last_seen() to authenticated;
 grant execute on function public.ping() to anon, authenticated;
 
 -- ───────────────────────── Suggestion box ─────────────────────────
--- Approved users send suggestions (content corrections, image ideas, bugs, ideas); administrators read them in
+-- Approved users suggest new features, additions or changes to an incidence; administrators read them in
 -- the admin dashboard. Users read only their own; every write goes through the functions below.
 create table if not exists public.suggestions (
   id bigint generated always as identity primary key,
   user_id uuid not null references public.profiles (id) on delete cascade,
   author_name text not null default '',
-  category text not null default 'other' check (category in ('content', 'image', 'bug', 'idea', 'other')),
+  category text not null default 'other' check (category in ('feature', 'addition', 'incidence', 'other')),
   incidence_id text check (incidence_id is null or char_length(incidence_id) <= 60),
   body text not null check (char_length(body) between 3 and 2000),
   status text not null default 'new' check (status in ('new', 'read', 'done')),
@@ -279,7 +279,7 @@ begin
   values (
     me.id,
     left(coalesce(nullif(btrim(me.full_name), ''), me.email, ''), 120),
-    case when p_category in ('content', 'image', 'bug', 'idea', 'other') then p_category else 'other' end,
+    case when p_category in ('feature', 'addition', 'incidence', 'other') then p_category else 'other' end,
     nullif(left(btrim(coalesce(p_incidence_id, '')), 60), ''),
     left(btrim(p_body), 2000)
   )

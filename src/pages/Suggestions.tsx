@@ -1,12 +1,12 @@
-import { Bug, CheckCircle2, ImageIcon, Lightbulb, MessageSquarePlus, PenLine, Send, Sparkles } from 'lucide-react';
+import { CheckCircle2, FilePlus2, Lightbulb, MessageSquarePlus, PenLine, Send, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAccess } from '../access/AccessProvider';
-import { incidenceById } from '../content';
+import { incidenceById, incidencesByPart, parts } from '../content';
 import { useLang, useT, type UiKey } from '../i18n';
 import { supabase } from '../lib/supabase';
 
-export type SuggestionCategory = 'content' | 'image' | 'bug' | 'idea' | 'other';
+export type SuggestionCategory = 'feature' | 'addition' | 'incidence' | 'other';
 export type SuggestionStatus = 'new' | 'read' | 'done';
 
 export interface Suggestion {
@@ -22,10 +22,9 @@ export interface Suggestion {
 }
 
 export const CATEGORIES: { id: SuggestionCategory; label: UiKey; icon: ReactNode }[] = [
-  { id: 'content', label: 'sgContent', icon: <PenLine size={15} /> },
-  { id: 'image', label: 'sgImage', icon: <ImageIcon size={15} /> },
-  { id: 'bug', label: 'sgBug', icon: <Bug size={15} /> },
-  { id: 'idea', label: 'sgIdea', icon: <Lightbulb size={15} /> },
+  { id: 'feature', label: 'sgFeature', icon: <Lightbulb size={15} /> },
+  { id: 'addition', label: 'sgAddition', icon: <FilePlus2 size={15} /> },
+  { id: 'incidence', label: 'sgIncidence', icon: <PenLine size={15} /> },
   { id: 'other', label: 'sgOther', icon: <Sparkles size={15} /> }
 ];
 
@@ -44,10 +43,9 @@ export function Suggestions() {
   const tr = useT();
   const date = useDateTime();
   const { profile } = useAccess();
-  const [params] = useSearchParams();
-  const incidenceParam = params.get('incidence');
-  const incidence = incidenceParam && incidenceById[incidenceParam] ? incidenceById[incidenceParam] : null;
-  const [category, setCategory] = useState<SuggestionCategory>(incidence ? 'content' : 'idea');
+  const [category, setCategory] = useState<SuggestionCategory>('feature');
+  const [incId, setIncId] = useState('');
+  const incidence = category === 'incidence' && incidenceById[incId] ? incidenceById[incId] : null;
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -71,7 +69,7 @@ export function Suggestions() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase || body.trim().length < 3) return;
+    if (!supabase || body.trim().length < 3 || (category === 'incidence' && !incidence)) return;
     setBusy(true);
     setErr(null);
     const { error } = await supabase.rpc('submit_suggestion', {
@@ -82,6 +80,7 @@ export function Suggestions() {
     setBusy(false);
     if (error) return setErr(error.code === '54000' ? 'sgTooMany' : error.message?.includes('fetch') ? 'errNetwork' : 'errGeneric');
     setBody('');
+    setIncId('');
     setSent(true);
     void load();
   };
@@ -96,14 +95,6 @@ export function Suggestions() {
       </div>
 
       <form className="card sec form sg-form" onSubmit={(e) => void submit(e)}>
-        {incidence && (
-          <p className="sg-about">
-            {tr('sgAbout')}{' '}
-            <Link to={`/incidences/${incidence.part}/${incidence.id}`}>
-              <b>{tr(incidence.name)}</b>
-            </Link>
-          </p>
-        )}
         <div className="field">
           <span className="field-label">{tr('sgCategory')}</span>
           <div className="sg-cats" role="radiogroup" aria-label={tr('sgCategory')}>
@@ -122,6 +113,23 @@ export function Suggestions() {
             ))}
           </div>
         </div>
+        {category === 'incidence' && (
+          <label className="field">
+            <span className="field-label">{tr('sgPickIncidence')}</span>
+            <select value={incId} onChange={(e) => setIncId(e.target.value)} required>
+              <option value="">{tr('sgChoose')}</option>
+              {parts.map((p) => (
+                <optgroup key={p.id} label={tr(p.name)}>
+                  {incidencesByPart(p.id).map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {tr(i.name)}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="field">
           <span className="field-label">{tr('sgMessage')}</span>
           <textarea
@@ -148,7 +156,7 @@ export function Suggestions() {
           </p>
         )}
         <div>
-          <button className="btn primary" disabled={busy || body.trim().length < 3}>
+          <button className="btn primary" disabled={busy || body.trim().length < 3 || (category === 'incidence' && !incidence)}>
             <Send size={16} />
             {tr('sgSend')}
           </button>
@@ -162,7 +170,9 @@ export function Suggestions() {
             <article key={s.id} className="card sg-item">
               <div className="sg-meta">
                 <span className="chip">{tr(CATEGORIES.find((c) => c.id === s.category)?.label ?? 'sgOther')}</span>
-                {s.incidence_id && incidenceById[s.incidence_id] && <span>{tr(incidenceById[s.incidence_id].name)}</span>}
+                {s.incidence_id && incidenceById[s.incidence_id] && (
+                  <Link to={`/incidences/${incidenceById[s.incidence_id].part}/${s.incidence_id}`}>{tr(incidenceById[s.incidence_id].name)}</Link>
+                )}
                 <span className="sg-date">{date(s.created_at)}</span>
                 <span className={`status-pill sg-${s.status}`}>{tr(SG_STATUS[s.status])}</span>
               </div>

@@ -66,6 +66,15 @@ export function Settings() {
         </section>
         <section className="card setting">
           <div>
+            <h2>{tr('suggestions')}</h2>
+            <p>{tr('sgSettingsText')}</p>
+            <p>
+              <Link to="/suggestions" className="btn">{tr('sgOpen')}</Link>
+            </p>
+          </div>
+        </section>
+        <section className="card setting">
+          <div>
             <h2>{tr('about')}</h2>
             <p>{tr('aboutText')}</p>
             <p>

@@ -1,4 +1,4 @@
-import { AlertTriangle, BookOpen, MessageSquarePlus, Box, Check, ChevronLeft, ChevronRight, Crosshair, Gauge, Info, ListOrdered, Scan, Star, Stethoscope, X } from 'lucide-react';
+import { AlertTriangle, BookOpen, Box, Check, ChevronLeft, ChevronRight, Crosshair, Gauge, Info, ListOrdered, Scan, Star, Stethoscope, X } from 'lucide-react';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { plateCount, plateSrc } from '../components/PlateView';
@@ -248,10 +248,6 @@ export function Detail() {
           </section>
         )}
       </div>
-
-      <Link className="sg-suggest" to={`/suggestions?incidence=${inc.id}`}>
-        <MessageSquarePlus size={16} /> {tr('sgSuggestHere')}
-      </Link>
 
       <nav className="pager">
         {prev ? (

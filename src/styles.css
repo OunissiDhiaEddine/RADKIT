@@ -2014,6 +2014,16 @@ main {
   background: var(--surface);
   color: var(--text);
 }
+.field select {
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
 .field input:focus {
   outline: none;
   border-color: var(--accent);
@@ -2951,12 +2961,4 @@ main {
 }
 :root[data-theme='dark'] .status-pill.sg-done {
   color: #5fd3a2;
-}
-.sg-suggest {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-  font-size: 14px;
-  color: var(--text-2);
 }

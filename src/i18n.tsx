@@ -49,15 +49,21 @@ const ui = {
   refAlt: { fr: 'Radiographie réelle de cette incidence, correctement réalisée', en: 'Real radiograph of this projection, correctly performed' },
   suggestions: { fr: 'Boîte à suggestions', en: 'Suggestion box' },
   sgIntro: {
-    fr: 'Une erreur dans une incidence, une meilleure image, un bug ou une idée ? Écrivez-la ici : l’administrateur la lira.',
-    en: 'A mistake in a projection, a better image, a bug or an idea? Write it here: the administrator will read it.'
+    fr: 'Une fonctionnalité à ajouter, un contenu qui manque, une incidence à corriger ? Écrivez-le ici : l’administrateur le lira.',
+    en: 'A feature to add, missing content, a projection to fix? Write it here: the administrator will read it.'
   },
   sgAbout: { fr: 'À propos de :', en: 'About:' },
   sgCategory: { fr: 'Type', en: 'Type' },
-  sgContent: { fr: 'Correction de contenu', en: 'Content correction' },
-  sgImage: { fr: 'Image', en: 'Image' },
-  sgBug: { fr: 'Bug', en: 'Bug' },
-  sgIdea: { fr: 'Idée', en: 'Idea' },
+  sgSettingsText: {
+    fr: 'Une idée de fonctionnalité, un ajout ou une correction d’incidence ? Envoyez-la à l’administrateur.',
+    en: 'An idea for a feature, an addition or a fix to a projection? Send it to the administrator.'
+  },
+  sgOpen: { fr: 'Ouvrir la boîte à suggestions', en: 'Open the suggestion box' },
+  sgFeature: { fr: 'Nouvelle fonctionnalité', en: 'New feature' },
+  sgAddition: { fr: 'Ajout (incidence, contenu…)', en: 'Addition (projection, content…)' },
+  sgIncidence: { fr: 'Modifier une incidence', en: 'Change a projection' },
+  sgPickIncidence: { fr: 'Quelle incidence ?', en: 'Which projection?' },
+  sgChoose: { fr: 'Choisir…', en: 'Choose…' },
   sgOther: { fr: 'Autre', en: 'Other' },
   sgMessage: { fr: 'Votre suggestion', en: 'Your suggestion' },
   sgPlaceholder: { fr: 'Décrivez votre suggestion…', en: 'Describe your suggestion…' },
@@ -74,7 +80,6 @@ const ui = {
   sgMarkDone: { fr: 'Traitée', en: 'Done' },
   sgMarkNew: { fr: 'Remettre en nouvelle', en: 'Mark as new' },
   sgConfirmDelete: { fr: 'Supprimer cette suggestion ?', en: 'Delete this suggestion?' },
-  sgSuggestHere: { fr: 'Suggérer une correction pour cette incidence', en: 'Suggest a correction for this projection' },
   adminUsers: { fr: 'Utilisateurs', en: 'Users' },
   refProposed: { fr: 'Proposé · visible par l’admin seulement', en: 'Proposed · admin only' },
   refEnlarge: { fr: 'Agrandir le cliché de référence', en: 'Enlarge the reference radiograph' },
