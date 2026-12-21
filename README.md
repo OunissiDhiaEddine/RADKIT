@@ -56,8 +56,13 @@ Exposure values are indicative for an average adult on a digital detector. They 
 
 - Live camera with a framing guide and live quality hints, or import an image. Crop, rotate, brightness, contrast, gamma, invert and auto-levels.
 - Quality checks run instantly on the device: blur, glare or burnt-out areas, colour cast, low or harsh contrast, too dark or too bright. Most come with a one-tap fix.
-- AI analysis of **frontal chest** films with [TorchXRayVision](https://github.com/mlmed/torchxrayvision) DenseNet-121 "all" (Apache-2.0), exported to ONNX (`scripts/model/export_xrv.py`) and run in the browser with ONNX Runtime Web. 18 findings, scores normalised to the model's operating points, and a heatmap of the areas that drove each finding.
-- The model (14.5 MB) and runtime (≈3.9 MB gzipped) download only when Analyse is first used, then stay cached for offline use. No image leaves the device.
+- AI analysis of **frontal chest** films, run in the browser with ONNX Runtime Web. 18 findings, scores normalised to each model's operating point, and a heatmap of the areas that drove each finding.
+  - **Fast mode:** [TorchXRayVision](https://github.com/mlmed/torchxrayvision) DenseNet-121 "all" at 224 px (14.5 MB).
+  - **Precision mode:** adds TorchXRayVision ResNet-50 at 512 px (47 MB), trained on different datasets (PadChest, NIH, RSNA, SIIM, VinDr-CXR). Each model reads 4 slightly shifted views, the scores are averaged, and a finding is only "High" when both models agree.
+  - **Tuberculosis head:** logistic regression on the models' image features, trained on the public Shenzhen and Montgomery TB sets. Sensitivity and specificity, measured site-to-site, are shown with the result.
+  - **Chest X-ray check:** the analysis is hidden when the image does not look like a frontal chest film (distance to the chest-film feature distribution).
+  - Everything is rebuilt and measured by `scripts/model/export_xrv.py` and `scripts/model/train/run_all.sh`; results in [docs/MODEL_EVAL.md](docs/MODEL_EVAL.md).
+- Models and runtime (≈3.9 MB gzipped) download only when Analyse is first used, then stay cached for offline use. No image leaves the device.
 - Clearly labelled beta and not a medical diagnosis. Some of the datasets behind the weights (CheXpert, MIMIC-CXR) are licensed for research only: review this before any commercial use.
 
 ## Request reader (beta)

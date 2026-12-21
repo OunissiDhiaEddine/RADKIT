@@ -11,7 +11,7 @@ import { join } from 'node:path';
 const cfg = JSON.parse(readFileSync(new URL('./assets.json', import.meta.url), 'utf8'));
 // Where each folder of the private repository goes in this one.
 const targets = { plates: 'public/plates', models: 'public/models', three: 'src/three', refs: 'public/refs' };
-const required = ['src/three/body.bin', 'public/plates/room.webp', 'public/models/xrv-densenet121-all.v1.onnx'];
+const required = ['src/three/body.bin', 'public/plates/room.webp', 'public/models/xrv-densenet121-all.v2.onnx'];
 
 const present = required.every((f) => existsSync(f));
 const token = process.env.ASSETS_GITHUB_TOKEN;
@@ -51,6 +51,9 @@ if (tar.status !== 0) {
 for (const [from, to] of Object.entries(targets)) {
   if (existsSync(join(tmp, from))) cpSync(join(tmp, from), to, { recursive: true });
 }
+// Model files of work that is not merged yet live in models-next/; copying them too lets preview builds of that
+// work run. They only add files: main keeps using the names its code asks for.
+if (existsSync(join(tmp, 'models-next'))) cpSync(join(tmp, 'models-next'), 'public/models', { recursive: true });
 rmSync(tmp, { recursive: true, force: true });
 const missing = required.filter((f) => !existsSync(f));
 if (missing.length) {

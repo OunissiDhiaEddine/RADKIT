@@ -1,13 +1,16 @@
 import type { L } from '../content/types';
 
 /**
- * The 18 outputs of TorchXRayVision DenseNet-121 "all", in model order.
+ * The 18 outputs shared by TorchXRayVision DenseNet-121 "all" and ResNet-50 "res512-all", in model order.
  * `th` is the model's published operating point for that output: the score is
  * rescaled so that the operating point becomes 0.5 (same as xrv's op_norm).
  */
 export interface Finding {
   key: string;
+  /** DenseNet-121 (224 px) operating point. */
   th: number;
+  /** ResNet-50 (512 px) operating point; null where that model has no usable output. */
+  thRes: number | null;
   name: L;
   hint: L;
 }
@@ -15,6 +18,7 @@ export interface Finding {
 const f = (key: string, th: number, fr: string, en: string, hfr: string, hen: string): Finding => ({
   key,
   th,
+  thRes: null,
   name: { fr, en },
   hint: { fr: hfr, en: hen }
 });
@@ -75,6 +79,13 @@ export const FINDINGS: Finding[] = [
     'Silhouette cardiomédiastinale élargie (médiastin, aorte, cœur).',
     'Widened cardiomediastinal silhouette (mediastinum, aorta, heart).')
 ];
+
+/** Operating points of the fine-tuned ResNet, set on held-out NIH films (clean + phone-photo-like) at the best
+ *  balance of found vs cleared (Youden), measured on other patients: docs/MODEL_CALIBRATION_res.md. The original
+ *  TorchXRayVision points (~0.5) did not fit this pipeline and made precision mode miss most findings. Fracture
+ *  and Lung Opacity have no NIH label: their points match the DenseNet's flag rate. */
+const RES_TH = [0.0918, 0.05602, 0.19187, 0.0438, 0.02314, 0.02918, 0.01431, 0.1005, 0.02422, 0.02193, 0.01713, 0.0425, 0.04825, 0.01672, null, 0.03556, 0.02152, null];
+FINDINGS.forEach((fd, i) => (fd.thRes = RES_TH[i]));
 
 /** Rescales a raw sigmoid score so that the operating point maps to 0.5 (xrv op_norm). */
 export function opNorm(p: number, th: number) {

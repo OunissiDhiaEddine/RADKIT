@@ -6,7 +6,9 @@ dev-dist
 .vercel
 # Copied from node_modules by scripts/copy-ocr-assets.mjs
 public/ocr
-__pycache__
+.data
+.venv-model
+__pycache__/
 # Private assets (© Dhia Eddine Ounissi), downloaded by scripts/fetch-assets.mjs, never committed
 public/plates/
 public/models/
