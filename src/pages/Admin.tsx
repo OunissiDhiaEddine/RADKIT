@@ -37,6 +37,7 @@ export function AdminTabs() {
         {tr('suggestions')}
         {fresh > 0 && <span className="seg-count">{fresh}</span>}
       </NavLink>
+      <NavLink to="/admin/refs">{tr('refsTab')}</NavLink>
     </nav>
   );
 }

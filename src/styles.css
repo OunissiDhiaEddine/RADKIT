@@ -2969,3 +2969,13 @@ main {
   gap: 8px;
   margin-top: 10px;
 }
+
+/* Admin: reference radiograph review */
+.refs-h { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin: 22px 0 10px; }
+.refs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.refs-item { display: flex; flex-direction: column; gap: 8px; }
+.refs-item h3 { font-size: 0.95rem; margin: 0; }
+.refs-item .ref-xray { margin: 0; }
+.refs-why { font-size: 0.85rem; margin: 0; color: var(--text-2); }
+.refs-skipped ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.9rem; }
+.refs-skipped li span { color: var(--text-2); }

@@ -5,6 +5,7 @@ import { Layout } from './components/Layout';
 import { warmOfflineCache } from './lib/offline';
 import { Admin } from './pages/Admin';
 import { AdminSuggestions } from './pages/AdminSuggestions';
+import { AdminRefs } from './pages/AdminRefs';
 import { Camera } from './pages/Camera';
 import { Detail } from './pages/Detail';
 import { Finder } from './pages/Finder';
@@ -32,6 +33,7 @@ export default function Protected() {
         <Route path="/settings" element={<Settings />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/admin/suggestions" element={<AdminSuggestions />} />
+        <Route path="/admin/refs" element={<AdminRefs />} />
         <Route path="/suggestions" element={<Suggestions />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
