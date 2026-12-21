@@ -1,4 +1,4 @@
-import { ArrowRight, Camera, PenLine, ScanSearch, Star, History } from 'lucide-react';
+import { ArrowRight, Camera, PenLine, ScanSearch, Star, History, Torus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Logo } from '../components/Logo';
 import { Thumb } from '../components/PlateView';
@@ -47,6 +47,18 @@ export function Home() {
           </div>
           <h2>{tr('finder')}</h2>
           <p>{tr('finderDesc')}</p>
+          <span className="go">
+            {tr('open')} <ArrowRight size={16} />
+          </span>
+        </Link>
+        <Link to="/tdm" className="card tool">
+          <div className="tool-icon">
+            <Torus />
+          </div>
+          <h2>
+            {tr('tdm')} <span className="chip beta">{tr('beta')}</span>
+          </h2>
+          <p>{tr('tdmDesc')}</p>
           <span className="go">
             {tr('open')} <ArrowRight size={16} />
           </span>

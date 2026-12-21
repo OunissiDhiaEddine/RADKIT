@@ -20,6 +20,11 @@ const ui = {
     fr: 'Reconnaissance de l’écriture du médecin pour retrouver l’incidence demandée.',
     en: 'Reads the doctor’s handwriting to find the requested projection.'
   },
+  tdm: { fr: 'TDM', en: 'CT' },
+  tdmDesc: {
+    fr: 'Protocoles, contraste, temps d’injection et doses de référence pour le scanner.',
+    en: 'Protocols, contrast, injection timing and reference doses for CT.'
+  },
   beta: { fr: 'Bêta', en: 'Beta' },
   open: { fr: 'Ouvrir', en: 'Open' },
   search: { fr: 'Rechercher une incidence (ex. Blondeau, scaphoïde, profil)…', en: 'Search a projection (e.g. Waters, scaphoid, lateral)…' },

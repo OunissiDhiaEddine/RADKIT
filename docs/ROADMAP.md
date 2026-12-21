@@ -38,3 +38,13 @@ Goal: photograph the doctor's request and propose the matching projection(s).
 - Measure and fine-tune on real, consented and anonymised request photos (the end-to-end results so far are on synthetic handwriting).
 - Find handwritten lines that Tesseract misses.
 - Cover more regions as the incidence catalogue grows.
+
+## CT tab (beta)
+
+Goal: help CT technicians with protocols, contrast, injection timing and dose, without kV/mAs.
+
+**Status (beta):** 49 protocols shown on a live 3D scanner, contrast helper, timing guide and French dose reference levels, all from published sources linked in the app.
+
+**Next for CT:**
+- Review by CT technicians and a radiologist, then adapt to the local protocols.
+- Yearly check against the new ESUR edition (metformin, pregnancy and thyroid sections are due to change in 2027).

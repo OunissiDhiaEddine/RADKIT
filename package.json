@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:content": "node scripts/check-content.mjs",
+    "check:tdm": "node scripts/check-tdm.mjs",
     "check:handwriting": "node scripts/check-handwriting.mjs",
     "render:plates": "node scripts/3d/render-plates.mjs",
     "assets": "node scripts/fetch-assets.mjs"
