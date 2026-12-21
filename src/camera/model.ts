@@ -37,10 +37,10 @@ export interface Analysis {
 
 const sessions: Partial<Record<ModelKey, Promise<InferenceSession>>> = {};
 
-/** Drops cached model files the app no longer uses (e.g. the ResNet it replaced), to give the space back. */
+/** Drops cached ONNX models the app no longer uses (e.g. the ResNet it replaced), to give the space back. */
 async function pruneCache(cache: Cache) {
   const keep = new Set(Object.values(MODELS).map((m) => new URL(m.url, location.href).href));
-  for (const req of await cache.keys()) if (!keep.has(req.url)) await cache.delete(req);
+  for (const req of await cache.keys()) if (req.url.endsWith('.onnx') && !keep.has(req.url)) await cache.delete(req);
 }
 
 async function fetchCached(url: string, bytes: number, onProgress?: (p: number) => void): Promise<ArrayBuffer> {
