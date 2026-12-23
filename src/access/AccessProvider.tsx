@@ -44,6 +44,8 @@ interface AccessCtx {
 const Ctx = createContext<AccessCtx | null>(null);
 
 const CACHE_KEY = 'radkit.profile';
+/** An app left open counts as a new visit when it is used again after this long. */
+const TOUCH_EVERY_MS = 5 * 60_000;
 
 function readCache(userId: string): Profile | null {
   try {
@@ -67,7 +69,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [stale, setStale] = useState(false);
-  const touched = useRef<string | null>(null);
+  const touched = useRef<{ id: string; at: number } | null>(null);
 
   const loadProfile = useCallback(async (s: Session | null) => {
     if (!supabase) return;
@@ -95,9 +97,16 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       setProfile(data as Profile);
       writeCache(data as Profile);
       setStale(false);
-      if ((data as Profile).status === 'approved' && touched.current !== s.user.id) {
-        touched.current = s.user.id;
-        void supabase.rpc('touch_last_seen');
+      const last = touched.current;
+      const due = !last || last.id !== s.user.id || Date.now() - last.at >= TOUCH_EVERY_MS;
+      if ((data as Profile).status === 'approved' && due) {
+        const mark = { id: s.user.id, at: Date.now() };
+        touched.current = mark;
+        // supabase-js only sends the request once .then() is called (or it is awaited).
+        supabase.rpc('touch_last_seen').then(({ error: touchError }) => {
+          // Not recorded: let the next check try again.
+          if (touchError && touched.current === mark) touched.current = null;
+        });
       }
     }
     setPhase('ready');
