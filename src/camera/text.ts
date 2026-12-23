@@ -101,8 +101,8 @@ export const C = {
   tbSens: t('sensibilité', 'sensitivity'),
   tbSpec: t('spécificité', 'specificity'),
   tbCaveat: t(
-    'Réglé pour le dépistage : il signale aussi d’autres maladies pulmonaires d’aspect proche. Seuls les examens bactériologiques confirment une tuberculose.',
-    'Tuned for screening: it also flags other lung diseases that look alike. Only bacteriological tests confirm tuberculosis.'
+    'Indice de dépistage, pas un diagnostic. Il peut signaler d’autres maladies pulmonaires d’aspect proche, et sur des clichés d’un hôpital qu’il n’a jamais vu il manque plus souvent une tuberculose : un résultat négatif ne l’exclut pas. Seuls les examens bactériologiques confirment une tuberculose.',
+    'A screening hint, not a diagnosis. It can flag other lung diseases that look alike, and on films from a hospital it has never seen it misses tuberculosis more often: a clear result does not rule it out. Only bacteriological tests confirm tuberculosis.'
   ),
   // result
   results: t('Résultat de l’analyse', 'Analysis result'),

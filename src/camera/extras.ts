@@ -74,7 +74,7 @@ async function cachedFetch(url: string): Promise<Response | null> {
 
 let tbP: Promise<TbHead | null> | null = null;
 export function loadTb() {
-  tbP ??= cachedFetch('/models/tb-head.v1.json')
+  tbP ??= cachedFetch('/models/tb-head.v2.json')
     .then((r) => (r && r.headers.get('content-type')?.includes('json') !== false ? r.json() : null))
     .catch(() => null);
   return tbP;

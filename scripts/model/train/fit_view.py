@@ -37,11 +37,16 @@ OK_Q = 0.03     # below this quantile of held-out chest views: results shown wit
 BLOCK_Q = 0.003  # below this one: results hidden ("show anyway" still possible)
 
 
+_FILES = None
+
+
 def walk(root, rx, limit=None):
-    out = []
-    for d, _dirs, files in os.walk(root, followlinks=True):
-        out += [os.path.join(d, f) for f in files if rx.search(os.path.join(d, f))]
-    out.sort()
+    """Files under root whose path matches rx (the tree is listed once: /kaggle/input holds ~400k files)."""
+    global _FILES
+    if _FILES is None:
+        _FILES = [os.path.join(d, f) for d, _dirs, fs in os.walk(root, followlinks=True) for f in fs]
+        print(f"{len(_FILES)} input files", flush=True)
+    out = sorted(p for p in _FILES if rx.search(p))
     if limit and len(out) > limit:
         idx = np.random.default_rng(len(out)).choice(len(out), limit, replace=False)
         out = [out[i] for i in sorted(idx)]
